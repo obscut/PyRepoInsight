@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PyRepoInsight · 修复前快照</title>
+<style>
+body{background:#f5f6f2;color:#193335;font:16px/1.65 system-ui;margin:5% auto;padding:0 5%;max-width:1080px}
+header,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+b,a{color:#006951} small{color:#526467} h1{letter-spacing:-.03em;margin:.5em 0}
+article,section{background:white;padding:20px;margin:16px 0;border:1px solid #dae1dc;border-radius:10px;overflow:auto}
+table{width:100%;text-align:left;border-collapse:collapse}td,th{padding:9px;border-bottom:1px solid #dee6e1;white-space:nowrap}
+code{color:#8e4911}summary{cursor:pointer}pre{white-space:pre-wrap}
+</style>
+<header><b>PyRepoInsight</b><small>离线研究版 · Git / AST / Radon</small></header>
+<h1>修复前代码快照</h1>
+{% if run %}
+<nav><strong>{{ run.repository.slug }} · #{{ run.pk }} · {{ run.state }}</strong>
+{% if run.state == 'SUCCESS' %}<a href="/runs/{{run.pk}}/files.csv">下载文件指标 CSV ↓</a>{% endif %}</nav>
+<small>{{ run.created|date:"Y-m-d H:i" }} UTC · {{ run.version }}</small>
+{% if run.state == 'SUCCESS' %}
+<section><b>候选提交对比</b>
+<p>仅统计离线 B 级候选，未经 GitHub 核验。每个提交取父版本中受影响文件的最大块圈复杂度，缺失值不计入中位数。</p>
+<table><tr><th>类别</th><th>提交数</th><th>有效数</th><th>复杂度中位数</th></tr>
+{% for kind,total,n,score in groups %}<tr><td>{{kind}}</td><td>{{total}}</td><td>{{n}}</td><td>{{score}}</td></tr>{% endfor %}</table></section>
+<h2>证据与文件</h2>
+{% for c,score in samples %}<article>
+<b>{{c.link.grade}} · {{c.kind}}</b>　Issue #{{c.link.issue}} → PR #{{c.link.pr}} → <code>{{c.sha|slice:":12"}}</code>
+<p>{{c.month}} · {% if c.merge %}合并提交，采用第一父版本{% else %}父版本{% endif %} <code>{{c.parent|default:"无"}}</code></p>
+<details><summary>查看导入证据</summary><pre>{{c.link.evidence}}</pre></details>
+<table><tr><th>变更</th><th>路径</th><th>状态</th><th>LOC</th><th>最大 CC</th><th>MI</th></tr>
+{% for f in c.files.all %}<tr><td>{{f.change}}</td><td>{{f.path}}</td><td>{{f.status}}</td><td>{{f.metrics.loc|default_if_none:"—"}}</td><td>{{f.metrics.max_cc|default_if_none:"—"}}</td><td>{{f.metrics.mi}}</td></tr>{% endfor %}</table></article>{% endfor %}
+{% else %}<p>{{run.error}}</p>{% endif %}
+<h2>最近任务</h2>{% for r in runs %}<a href="/?run={{r.pk}}">#{{r.pk}} {{r.repository.slug}} · {{r.state}}</a>　{% endfor %}
+{% else %}<section>暂无任务。按 README 生成本地示例，然后运行 <code>python manage.py analyze data/demo data/sample.json</code>。</section>{% endif %}
+</html>

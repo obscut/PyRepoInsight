@@ -1,0 +1,63 @@
+# ---- Python 字节码与缓存 ----
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---- 虚拟环境 ----
+.venv/
+venv/
+env/
+ENV/
+
+# ---- 打包与分发产物（只排除具体产物，不用 *.zip 全局屏蔽）----
+/PyRepoInsight-v3.zip
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ---- 数据库与运行期数据 ----
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.db
+*.log
+
+# ---- 运行输出目录（由 demo.py / dataset / files.csv 产生，可重建）----
+/data/
+/data/**/*.csv
+/data/**/*.zip
+
+# ---- 密钥与本地配置 ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets.json
+
+# ---- 测试与覆盖率产物 ----
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tox/
+
+# ---- 编辑器与操作系统 ----
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+*.tmp
+*.bak
+
+# ---- 本地代理工作区（记忆/会话，不入库）----
+.workbuddy/
