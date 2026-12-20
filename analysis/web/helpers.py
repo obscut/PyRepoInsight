@@ -153,3 +153,106 @@ def snapshot_context(request, snapshot_id: str) -> tuple[Optional[dict], Optiona
     if env["error"]:
         return None, render_error(request, env, extra={"snapshot_id": snapshot_id})
     return env["data"], None
+
+
+# ----------------------------------------------------------------------
+# 静态案例（F12-cases-1）展示字典
+# 页面只消费 gateway 返回的案例结构；未知状态/分类回退原文，不另算指标。
+# ----------------------------------------------------------------------
+CASE_STATUS_LABELS = {
+    "M": "修改", "A": "新增", "D": "删除", "R": "纯改名",
+    "AMBIGUOUS": "配对歧义", "MISSING_SOURCE": "无源码",
+}
+
+CASE_CATEGORY_LABELS = {
+    "PRODUCTION": "生产", "TEST": "测试", "DOCUMENTATION": "文档",
+    "CONFIGURATION": "配置", "OTHER": "其他",
+}
+
+PAIR_STATUS_LABELS = {
+    "matched": "已配对", "added": "新增函数", "deleted": "删除函数",
+    "ambiguous": "配对歧义", "unmatched": "无对应",
+}
+
+MISSING_REASON_LABELS = {
+    "OLD_OBJECT_MISSING": "旧侧 Git 对象缺失",
+    "NEW_OBJECT_MISSING": "新侧 Git 对象缺失",
+    "NOT_PYTHON": "非 Python 文件",
+    "AST_ERROR": "AST 解析失败",
+    "BINARY": "二进制文件",
+    "DIFF_TRUNCATED": "Diff 已截断",
+    "BLOCK_CC_UNAVAILABLE": "块复杂度不可估",
+    "FUNCTION_AMBIGUOUS": "函数配对歧义",
+    "NO_FUNCTION_PAIR": "无函数配对",
+    "REPO_ANCHOR_MISMATCH": "仓库锚点不一致",
+    "SOURCE_EXCLUDED_PRODUCTION": "生产分析已排除（关键词回退 / 说明性变化）",
+}
+
+CASE_CATEGORY_ORDER = ("PRODUCTION", "TEST", "DOCUMENTATION", "CONFIGURATION", "OTHER")
+
+
+def case_status_label(status: Optional[str]) -> str:
+    return CASE_STATUS_LABELS.get(str(status or ""), str(status or "—"))
+
+
+def case_category_label(category: Optional[str]) -> str:
+    return CASE_CATEGORY_LABELS.get(str(category or ""), str(category or "—"))
+
+
+def pair_status_label(status: Optional[str]) -> str:
+    return PAIR_STATUS_LABELS.get(str(status or ""), str(status or "—"))
+
+
+def missing_label(code: Optional[str]) -> str:
+    return MISSING_REASON_LABELS.get(str(code or ""), str(code or "—"))
+
+
+def case_file_groups(files: list) -> list[dict]:
+    """按文件分类分组（生产 / 测试 / 文档 / 配置 / 其他），生产与测试分列。
+
+    未识别分类归入“其他”；分组顺序固定，便于模板分别渲染。
+    """
+    groups: list[dict] = []
+    for cat in CASE_CATEGORY_ORDER:
+        items = [f for f in files if f.get("category") == cat]
+        if items:
+            groups.append({"category": cat,
+                           "label": CASE_CATEGORY_LABELS.get(cat, cat),
+                           "files": items})
+    known = {g["category"] for g in groups}
+    rest = [f for f in files if f.get("category") not in known]
+    if rest:
+        groups.append({"category": "OTHER", "label": "其他", "files": rest})
+    return groups
+
+
+def _pair_view(pair: Optional[dict]) -> Optional[dict]:
+    if not pair:
+        return None
+    out = dict(pair)
+    out["status_label"] = pair_status_label(pair.get("status"))
+    return out
+
+
+def _file_view(file: dict) -> dict:
+    out = dict(file)
+    out["status_label"] = case_status_label(file.get("status"))
+    out["category_label"] = case_category_label(file.get("category"))
+    out["pair"] = _pair_view(file.get("pair"))
+    # 多函数文件：主配对之外的可选配对列表（元素结构与主配对相同）
+    out["pairs"] = [_pair_view(p) for p in (file.get("pairs") or [])]
+    out["missing_labels"] = [missing_label(code)
+                             for code in (file.get("missing") or [])]
+    out["diff"] = file.get("diff")
+    return out
+
+
+def case_view(case: dict) -> dict:
+    """规范化案例结构，附上展示标签与文件分组；不重算任何指标。"""
+    out = dict(case)
+    files = [_file_view(f) for f in (case.get("files") or [])]
+    out["files"] = files
+    out["groups"] = case_file_groups(files)
+    out["has_synthetic_diff"] = any(
+        (f.get("diff") or {}).get("origin") == "synthetic" for f in files)
+    return out

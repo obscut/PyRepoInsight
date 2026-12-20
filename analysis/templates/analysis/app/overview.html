@@ -28,25 +28,35 @@
 {% include "analysis/app/partials/snapshot_meta.html" %}
 
 <div class="kpi-grid">
-  <div class="kpi"><div class="label">全仓历史提交（F06）</div><div class="value">{{ counts.history_commits|default:"—" }}</div><div class="sub">第一父链独立口径</div></div>
-  <div class="kpi"><div class="label">历史月份</div><div class="value">{{ counts.history_months|default:"—" }}</div><div class="sub">窗口内自然月补零</div></div>
-  <div class="kpi"><div class="label">关联边（F03）</div><div class="value">{{ counts.edges|default:"—" }}</div><div class="sub">落地 {{ counts.landings|default:"—" }} · 已确认 {{ counts.landings_confirmed|default:"—" }}</div></div>
-  <div class="kpi"><div class="label">排除边 / 排除原因</div><div class="value">{{ counts.exclusions|default:"—" }}</div><div class="sub">原因明细见关联页</div></div>
-  <div class="kpi"><div class="label">ChangeSet（F04）</div><div class="value">{{ counts.changesets|default:"—" }}</div><div class="sub">文件 {{ counts.files|default:"—" }} · 函数 {{ counts.functions|default:"—" }}</div></div>
-  <div class="kpi"><div class="label">生产文件 / 生产变更行</div><div class="value">{{ counts.production_files|default:"—" }}</div><div class="sub">churn {{ counts.production_churn|default:"—" }}</div></div>
-  <div class="kpi"><div class="label">研究样本 PR（F05）</div><div class="value">{{ counts.pr_samples|default:"—" }}</div><div class="sub">主样本 {{ counts.main_pr_samples|default:"—" }} · Issue {{ counts.issues|default:"—" }}</div></div>
+  <div class="kpi"><div class="label">全仓历史提交（F06，单位：次）</div><div class="value">{{ counts.history_commits|default:"—" }}</div><div class="sub">第一父链独立口径；分母为窗口内全部提交</div></div>
+  <div class="kpi"><div class="label">历史月份（单位：月）</div><div class="value">{{ counts.history_months|default:"—" }}</div><div class="sub">窗口内自然月；缺失月份断线不补零</div></div>
+  <div class="kpi"><div class="label">关联边（F03，单位：条）</div><div class="value">{{ counts.edges|default:"—" }}</div><div class="sub">落地 {{ counts.landings|default:"—" }} · 已确认 {{ counts.landings_confirmed|default:"—" }}</div></div>
+  <div class="kpi"><div class="label">排除边 / 排除原因（单位：条）</div><div class="value">{{ counts.exclusions|default:"—" }}</div><div class="sub">原因明细见关联页</div></div>
+  <div class="kpi"><div class="label">ChangeSet（F04，单位：个）</div><div class="value">{{ counts.changesets|default:"—" }}</div><div class="sub">文件 {{ counts.files|default:"—" }} · 函数 {{ counts.functions|default:"—" }}</div></div>
+  <div class="kpi"><div class="label">生产文件 / 生产变更行</div><div class="value">{{ counts.production_files|default:"—" }}</div><div class="sub">churn {{ counts.production_churn|default:"—" }}（增 + 删行）</div></div>
+  <div class="kpi"><div class="label">研究样本 PR（F05，单位：个）</div><div class="value">{{ counts.pr_samples|default:"—" }}</div><div class="sub">主样本 {{ counts.main_pr_samples|default:"—" }} · Issue {{ counts.issues|default:"—" }}</div></div>
   <div class="kpi"><div class="label">热点文件 / 二进制触达</div><div class="value">{{ counts.history_hotspots|default:"—" }}</div><div class="sub">binary touches {{ counts.history_binary_touches|default:"—" }}</div></div>
 </div>
 
+<section class="card overview-cases">
+  <h2>静态案例（F12-cases-1）</h2>
+  {% if snapshot.sections.cases %}
+  <p class="hint">案例数 {{ counts.cases|default:"—" }}；Issue → PR → 提交 → 文件 → 函数钻取关系与 Diff 片段只读展示，页面不读取本地路径、不执行代码。</p>
+  <a class="btn secondary" href="{% url 'app:cases' snapshot.meta.snapshot_id %}">查看案例清单 →</a>
+  {% else %}
+  <p class="hint">该快照未生成案例区块（cases 不可用）；可从代码分析页查看 F04 文件与函数记录。</p>
+  {% endif %}
+</section>
+
 <div class="grid-2">
   <section class="chart-card">
-    <h3>月度提交趋势</h3>
-    <div class="chart-note">口径：F06 全仓第一父链；Δ 标记历史不完整月份。零值正常绘制，缺失处断线。</div>
+    <h3><a href="{% url 'app:changes' snapshot.meta.snapshot_id %}?section=changesets">月度提交趋势 →</a></h3>
+    <div class="chart-note">口径：F06 全仓第一父链；单位：提交数（次）；Δ 标记历史不完整月份。零值正常绘制，缺失月份断线不补零。</div>
     <div id="chart-months"></div>
   </section>
   <section class="chart-card">
-    <h3>关联等级分布</h3>
-    <div class="chart-note">按 F03 等级统计关联边；UNKNOWN 为未定级。</div>
+    <h3><a href="{% url 'app:edges' snapshot.meta.snapshot_id %}">关联等级分布 →</a></h3>
+    <div class="chart-note">按 F03 等级统计关联边（单位：条）；UNKNOWN 为未定级。</div>
     <div id="chart-grades"></div>
   </section>
 </div>
@@ -60,7 +70,7 @@
       <tbody>
       {% for h in hotspots %}
         <tr>
-          <td><code>{{ h.path }}</code></td>
+          <td><a href="{% url 'app:changes' snapshot.meta.snapshot_id %}?section=files&path={{ h.path }}"><code>{{ h.path }}</code></a></td>
           <td><span class="badge muted">{{ h.category }}</span></td>
           <td class="num">{{ h.commit_count|default:"—" }}</td>
           <td class="num">{{ h.text_churn|default:"—" }}</td>

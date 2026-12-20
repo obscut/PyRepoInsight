@@ -23,6 +23,7 @@
     {% if snapshot_id %}
     <li><a href="{% url 'app:edges' snapshot_id %}" {% if active == 'edges' %}class="active"{% endif %}>缺陷关联</a></li>
     <li><a href="{% url 'app:changes' snapshot_id %}" {% if active == 'changes' %}class="active"{% endif %}>代码分析</a></li>
+    <li><a href="{% url 'app:cases' snapshot_id %}" {% if active == 'cases' or active == 'case-detail' %}class="active"{% endif %}>案例查询</a></li>
     <li><a href="{% url 'app:research' snapshot_id %}" {% if active == 'research' %}class="active"{% endif %}>统计分析</a></li>
     <li><a href="{% url 'app:exports' snapshot_id %}" {% if active == 'exports' %}class="active"{% endif %}>数据导出</a></li>
     {% else %}

@@ -1,0 +1,1640 @@
+{
+  "anchor_sha": "1111111111111111111111111111111111111111",
+  "cases": [
+    {
+      "case_id": "758",
+      "evidence": {
+        "closed_at_utc": "2020-02-11T09:30:00Z",
+        "evidence_type": "A",
+        "issue_url": "",
+        "landing_method": "SQUASH_MERGE",
+        "merge_method": "SQUASH",
+        "merged_at_utc": "2020-02-12T08:00:00Z",
+        "note": "夹具合成：严格标签 Bug；PR 生产 churn 8",
+        "pr_url": ""
+      },
+      "files": [
+        {
+          "after": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 3,
+              "for": 2,
+              "if": 8,
+              "match": 0,
+              "returns": 6,
+              "try": 2,
+              "while": 1,
+              "with": 2
+            },
+            "exists": true,
+            "loc": 125,
+            "max_block_cc": 7,
+            "max_function_cc": 7,
+            "max_nesting": 5,
+            "path": "alpha/core.py",
+            "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0002f6",
+            "sloc": 95
+          },
+          "before": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 3,
+              "for": 2,
+              "if": 8,
+              "match": 0,
+              "returns": 6,
+              "try": 2,
+              "while": 0,
+              "with": 2
+            },
+            "exists": true,
+            "loc": 120,
+            "max_block_cc": 6,
+            "max_function_cc": 6,
+            "max_nesting": 4,
+            "path": "alpha/core.py",
+            "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000001",
+            "sloc": 90
+          },
+          "category": "PRODUCTION",
+          "churn": {
+            "added": 8,
+            "deleted": 0
+          },
+          "delta": {
+            "decision": 0,
+            "early_return": 0,
+            "exception": 0,
+            "loc": 5,
+            "loop": 1,
+            "max_nesting": 1,
+            "sloc": 5,
+            "source_lines": 5,
+            "with": 0
+          },
+          "diff": {
+            "available": true,
+            "format": "unified",
+            "hunks": [
+              {
+                "lines": [
+                  {
+                    "new_no": 92,
+                    "old_no": 92,
+                    "tag": " ",
+                    "text": "        if not data:"
+                  },
+                  {
+                    "new_no": 93,
+                    "old_no": 93,
+                    "tag": " ",
+                    "text": "            return b\"\""
+                  },
+                  {
+                    "new_no": null,
+                    "old_no": 94,
+                    "tag": "-",
+                    "text": "        return self._decompress(data)"
+                  },
+                  {
+                    "new_no": 94,
+                    "old_no": null,
+                    "tag": "+",
+                    "text": "        result = b\"\""
+                  },
+                  {
+                    "new_no": 95,
+                    "old_no": null,
+                    "tag": "+",
+                    "text": "        while data:"
+                  },
+                  {
+                    "new_no": 96,
+                    "old_no": null,
+                    "tag": "+",
+                    "text": "            chunk, data = self._next_chunk(data)"
+                  },
+                  {
+                    "new_no": 97,
+                    "old_no": null,
+                    "tag": "+",
+                    "text": "            if not chunk:"
+                  },
+                  {
+                    "new_no": 98,
+                    "old_no": null,
+                    "tag": "+",
+                    "text": "                break"
+                  },
+                  {
+                    "new_no": 99,
+                    "old_no": null,
+                    "tag": "+",
+                    "text": "            result += chunk"
+                  },
+                  {
+                    "new_no": 100,
+                    "old_no": null,
+                    "tag": "+",
+                    "text": "        return result"
+                  }
+                ],
+                "new_lines": 9,
+                "new_start": 92,
+                "old_lines": 4,
+                "old_start": 92
+              }
+            ],
+            "max_lines": 400,
+            "origin": "synthetic",
+            "reason": "",
+            "truncated": false
+          },
+          "missing": [],
+          "new_path": "alpha/core.py",
+          "old_path": "alpha/core.py",
+          "pair": {
+            "after": {
+              "cc": 3,
+              "control": {
+                "early_returns": 1,
+                "for": 0,
+                "if": 1,
+                "match": 0,
+                "returns": 2,
+                "try": 1,
+                "while": 1,
+                "with": 0
+              },
+              "loc": 21,
+              "max_nesting": 2,
+              "sloc": 17
+            },
+            "before": {
+              "cc": 2,
+              "control": {
+                "early_returns": 1,
+                "for": 0,
+                "if": 1,
+                "match": 0,
+                "returns": 2,
+                "try": 1,
+                "while": 0,
+                "with": 0
+              },
+              "loc": 16,
+              "max_nesting": 1,
+              "sloc": 12
+            },
+            "delta": {
+              "cc": 1,
+              "decision": 0,
+              "early_return": 0,
+              "exception": 0,
+              "loc": 5,
+              "loop": 1,
+              "max_nesting": 1,
+              "sloc": 5,
+              "source_lines": 5,
+              "with": 0
+            },
+            "end_line_after": 101,
+            "end_line_before": 95,
+            "match_method": "P1",
+            "qualified_name": "alpha.core.DeflateDecoder.decode",
+            "reason": "",
+            "start_line_after": 80,
+            "start_line_before": 80,
+            "status": "matched"
+          },
+          "status": "M"
+        },
+        {
+          "after": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 0,
+              "for": 0,
+              "if": 3,
+              "match": 0,
+              "returns": 3,
+              "try": 0,
+              "while": 0,
+              "with": 0
+            },
+            "exists": true,
+            "loc": 64,
+            "max_block_cc": 3,
+            "max_function_cc": 3,
+            "max_nesting": 2,
+            "path": "tests/test_core.py",
+            "sha": "ffffffffffffffffffffffffffffffffff000322",
+            "sloc": 52
+          },
+          "before": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 0,
+              "for": 0,
+              "if": 3,
+              "match": 0,
+              "returns": 3,
+              "try": 0,
+              "while": 0,
+              "with": 0
+            },
+            "exists": true,
+            "loc": 60,
+            "max_block_cc": 3,
+            "max_function_cc": 3,
+            "max_nesting": 2,
+            "path": "tests/test_core.py",
+            "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee000321",
+            "sloc": 48
+          },
+          "category": "TEST",
+          "churn": {
+            "added": 4,
+            "deleted": 0
+          },
+          "delta": {
+            "decision": 0,
+            "early_return": 0,
+            "exception": 0,
+            "loc": 4,
+            "loop": 0,
+            "max_nesting": 0,
+            "sloc": 4,
+            "source_lines": 4,
+            "with": 0
+          },
+          "diff": null,
+          "missing": [],
+          "new_path": "tests/test_core.py",
+          "old_path": "tests/test_core.py",
+          "pair": {
+            "after": {
+              "cc": 3,
+              "control": {
+                "early_returns": 0,
+                "for": 0,
+                "if": 3,
+                "match": 0,
+                "returns": 3,
+                "try": 0,
+                "while": 0,
+                "with": 0
+              },
+              "loc": 28,
+              "max_nesting": 2,
+              "sloc": 22
+            },
+            "before": {
+              "cc": 3,
+              "control": {
+                "early_returns": 0,
+                "for": 0,
+                "if": 3,
+                "match": 0,
+                "returns": 3,
+                "try": 0,
+                "while": 0,
+                "with": 0
+              },
+              "loc": 24,
+              "max_nesting": 2,
+              "sloc": 18
+            },
+            "delta": {
+              "cc": 0,
+              "decision": 0,
+              "early_return": 0,
+              "exception": 0,
+              "loc": 4,
+              "loop": 0,
+              "max_nesting": 0,
+              "sloc": 4,
+              "source_lines": 6,
+              "with": 0
+            },
+            "end_line_after": 39,
+            "end_line_before": 35,
+            "match_method": "P1",
+            "qualified_name": "tests.test_core.test_decode",
+            "reason": "",
+            "start_line_after": 12,
+            "start_line_before": 12,
+            "status": "matched"
+          },
+          "status": "M"
+        }
+      ],
+      "issue_number": 756,
+      "label": "main",
+      "pr_number": 758,
+      "shas": {
+        "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000001",
+        "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0002f6"
+      },
+      "summary": {
+        "files_total": 2,
+        "functions_changed": 2,
+        "missing": [],
+        "missing_count": 0,
+        "production_churn": 8,
+        "production_files": 1
+      },
+      "title": "PR #758 · DeflateDecoder.decode 新增 while 循环（CC 2→3，LOC +5）"
+    },
+    {
+      "case_id": "721",
+      "evidence": {
+        "closed_at_utc": "2020-01-28T10:00:00Z",
+        "evidence_type": "A",
+        "issue_url": "",
+        "landing_method": "SQUASH_MERGE",
+        "merge_method": "SQUASH",
+        "merged_at_utc": "2020-01-29T02:15:00Z",
+        "note": "夹具合成：小改动对照；测试侧 churn 不计入生产汇总",
+        "pr_url": ""
+      },
+      "files": [
+        {
+          "after": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 1,
+              "for": 1,
+              "if": 4,
+              "match": 0,
+              "returns": 4,
+              "try": 0,
+              "while": 0,
+              "with": 0
+            },
+            "exists": true,
+            "loc": 80,
+            "max_block_cc": 4,
+            "max_function_cc": 4,
+            "max_nesting": 3,
+            "path": "alpha/util.py",
+            "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0002d1",
+            "sloc": 60
+          },
+          "before": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 1,
+              "for": 1,
+              "if": 4,
+              "match": 0,
+              "returns": 4,
+              "try": 0,
+              "while": 0,
+              "with": 0
+            },
+            "exists": true,
+            "loc": 80,
+            "max_block_cc": 4,
+            "max_function_cc": 4,
+            "max_nesting": 3,
+            "path": "alpha/util.py",
+            "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000002",
+            "sloc": 60
+          },
+          "category": "PRODUCTION",
+          "churn": {
+            "added": 1,
+            "deleted": 0
+          },
+          "delta": {
+            "decision": 0,
+            "early_return": 0,
+            "exception": 0,
+            "loc": 0,
+            "loop": 0,
+            "max_nesting": 0,
+            "sloc": 0,
+            "source_lines": 1,
+            "with": 0
+          },
+          "diff": {
+            "available": true,
+            "format": "unified",
+            "hunks": [
+              {
+                "lines": [
+                  {
+                    "new_no": 44,
+                    "old_no": 44,
+                    "tag": " ",
+                    "text": "    if value < low:"
+                  },
+                  {
+                    "new_no": null,
+                    "old_no": 45,
+                    "tag": "-",
+                    "text": "        return low"
+                  },
+                  {
+                    "new_no": 45,
+                    "old_no": null,
+                    "tag": "+",
+                    "text": "        return low  # 小改动：仅补注释"
+                  },
+                  {
+                    "new_no": 46,
+                    "old_no": 46,
+                    "tag": " ",
+                    "text": "    return value"
+                  }
+                ],
+                "new_lines": 4,
+                "new_start": 44,
+                "old_lines": 3,
+                "old_start": 44
+              }
+            ],
+            "max_lines": 400,
+            "origin": "synthetic",
+            "reason": "",
+            "truncated": false
+          },
+          "missing": [],
+          "new_path": "alpha/util.py",
+          "old_path": "alpha/util.py",
+          "pair": {
+            "after": {
+              "cc": 2,
+              "control": {
+                "early_returns": 0,
+                "for": 0,
+                "if": 1,
+                "match": 0,
+                "returns": 1,
+                "try": 0,
+                "while": 0,
+                "with": 0
+              },
+              "loc": 10,
+              "max_nesting": 1,
+              "sloc": 8
+            },
+            "before": {
+              "cc": 2,
+              "control": {
+                "early_returns": 0,
+                "for": 0,
+                "if": 1,
+                "match": 0,
+                "returns": 1,
+                "try": 0,
+                "while": 0,
+                "with": 0
+              },
+              "loc": 10,
+              "max_nesting": 1,
+              "sloc": 8
+            },
+            "delta": {
+              "cc": 0,
+              "decision": 0,
+              "early_return": 0,
+              "exception": 0,
+              "loc": 0,
+              "loop": 0,
+              "max_nesting": 0,
+              "sloc": 0,
+              "source_lines": 0,
+              "with": 0
+            },
+            "end_line_after": 50,
+            "end_line_before": 50,
+            "match_method": "P1",
+            "qualified_name": "alpha.util.clamp",
+            "reason": "",
+            "start_line_after": 40,
+            "start_line_before": 40,
+            "status": "matched"
+          },
+          "status": "M"
+        },
+        {
+          "after": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 0,
+              "for": 0,
+              "if": 3,
+              "match": 0,
+              "returns": 3,
+              "try": 0,
+              "while": 0,
+              "with": 0
+            },
+            "exists": true,
+            "loc": 62,
+            "max_block_cc": 2,
+            "max_function_cc": 2,
+            "max_nesting": 2,
+            "path": "tests/test_util.py",
+            "sha": "dddddddddddddddddddddddddddddddddd0002d1",
+            "sloc": 50
+          },
+          "before": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 0,
+              "for": 0,
+              "if": 2,
+              "match": 0,
+              "returns": 2,
+              "try": 0,
+              "while": 0,
+              "with": 0
+            },
+            "exists": true,
+            "loc": 40,
+            "max_block_cc": 2,
+            "max_function_cc": 2,
+            "max_nesting": 2,
+            "path": "tests/test_util.py",
+            "sha": "cccccccccccccccccccccccccccccccccc0002d1",
+            "sloc": 32
+          },
+          "category": "TEST",
+          "churn": {
+            "added": 22,
+            "deleted": 2
+          },
+          "delta": {
+            "decision": 1,
+            "early_return": 0,
+            "exception": 0,
+            "loc": 22,
+            "loop": 0,
+            "max_nesting": 1,
+            "sloc": 18,
+            "source_lines": 22,
+            "with": 0
+          },
+          "diff": null,
+          "missing": [],
+          "new_path": "tests/test_util.py",
+          "old_path": "tests/test_util.py",
+          "pair": {
+            "after": {
+              "cc": 3,
+              "control": {
+                "early_returns": 0,
+                "for": 0,
+                "if": 3,
+                "match": 0,
+                "returns": 3,
+                "try": 0,
+                "while": 0,
+                "with": 0
+              },
+              "loc": 36,
+              "max_nesting": 2,
+              "sloc": 28
+            },
+            "before": {
+              "cc": 2,
+              "control": {
+                "early_returns": 0,
+                "for": 0,
+                "if": 2,
+                "match": 0,
+                "returns": 2,
+                "try": 0,
+                "while": 0,
+                "with": 0
+              },
+              "loc": 14,
+              "max_nesting": 1,
+              "sloc": 10
+            },
+            "delta": {
+              "cc": 1,
+              "decision": 1,
+              "early_return": 0,
+              "exception": 0,
+              "loc": 22,
+              "loop": 0,
+              "max_nesting": 1,
+              "sloc": 18,
+              "source_lines": 22,
+              "with": 0
+            },
+            "end_line_after": 56,
+            "end_line_before": 34,
+            "match_method": "P1",
+            "qualified_name": "tests.test_util.test_clamp_bounds",
+            "reason": "",
+            "start_line_after": 20,
+            "start_line_before": 20,
+            "status": "matched"
+          },
+          "status": "M"
+        }
+      ],
+      "issue_number": 720,
+      "label": "small",
+      "pr_number": 721,
+      "shas": {
+        "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000002",
+        "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0002d1"
+      },
+      "summary": {
+        "files_total": 2,
+        "functions_changed": 2,
+        "missing": [],
+        "missing_count": 0,
+        "production_churn": 1,
+        "production_files": 1
+      },
+      "title": "PR #721 · 小改动对照：生产 churn 1，生产与测试分开列示"
+    },
+    {
+      "case_id": "1032",
+      "evidence": {
+        "closed_at_utc": "2020-03-10T06:00:00Z",
+        "evidence_type": "B",
+        "issue_url": "",
+        "landing_method": "SQUASH_MERGE",
+        "merge_method": "SQUASH",
+        "merged_at_utc": "2020-03-11T06:00:00Z",
+        "note": "夹具合成：Feature 类（非缺陷修复）；非 Python 文件只统计 LOC/SLOC",
+        "pr_url": ""
+      },
+      "files": [
+        {
+          "after": {
+            "analysis_status": "SKIPPED_NON_PYTHON",
+            "control": null,
+            "exists": true,
+            "loc": 50,
+            "max_block_cc": null,
+            "max_function_cc": null,
+            "max_nesting": null,
+            "path": "alpha/templates/prompt.txt",
+            "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000408",
+            "sloc": 46
+          },
+          "before": {
+            "analysis_status": "SKIPPED_NON_PYTHON",
+            "control": null,
+            "exists": true,
+            "loc": 40,
+            "max_block_cc": null,
+            "max_function_cc": null,
+            "max_nesting": null,
+            "path": "alpha/templates/prompt.txt",
+            "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000003",
+            "sloc": 36
+          },
+          "category": "PRODUCTION",
+          "churn": {
+            "added": 12,
+            "deleted": 2
+          },
+          "delta": {
+            "decision": null,
+            "early_return": null,
+            "exception": null,
+            "loc": null,
+            "loop": null,
+            "max_nesting": null,
+            "sloc": null,
+            "source_lines": null,
+            "with": null
+          },
+          "diff": {
+            "available": true,
+            "format": "unified",
+            "hunks": [
+              {
+                "lines": [
+                  {
+                    "new_no": 12,
+                    "old_no": 12,
+                    "tag": " ",
+                    "text": "请根据输入生成摘要："
+                  },
+                  {
+                    "new_no": null,
+                    "old_no": 13,
+                    "tag": "-",
+                    "text": "输出一句话。"
+                  },
+                  {
+                    "new_no": 13,
+                    "old_no": null,
+                    "tag": "+",
+                    "text": "输出三句话，并保留来源行号。"
+                  },
+                  {
+                    "new_no": 14,
+                    "old_no": null,
+                    "tag": "+",
+                    "text": "如信息不足，明确写“未知”。"
+                  }
+                ],
+                "new_lines": 3,
+                "new_start": 12,
+                "old_lines": 2,
+                "old_start": 12
+              }
+            ],
+            "max_lines": 400,
+            "origin": "synthetic",
+            "reason": "",
+            "truncated": false
+          },
+          "missing": [
+            "NOT_PYTHON"
+          ],
+          "new_path": "alpha/templates/prompt.txt",
+          "old_path": "alpha/templates/prompt.txt",
+          "pair": null,
+          "status": "M"
+        }
+      ],
+      "issue_number": 777,
+      "label": "feature",
+      "pr_number": 1032,
+      "shas": {
+        "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000003",
+        "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000408"
+      },
+      "summary": {
+        "files_total": 1,
+        "functions_changed": 0,
+        "missing": [
+          "NOT_PYTHON"
+        ],
+        "missing_count": 1,
+        "production_churn": 14,
+        "production_files": 1
+      },
+      "title": "PR #1032 · Feature 对照：非 Python 文件保留 LOC/SLOC，块 CC 不适用"
+    },
+    {
+      "case_id": "814",
+      "evidence": {
+        "closed_at_utc": "2020-03-02T03:00:00Z",
+        "evidence_type": "A",
+        "issue_url": "",
+        "landing_method": "SQUASH_MERGE",
+        "merge_method": "SQUASH",
+        "merged_at_utc": "2020-03-02T05:30:00Z",
+        "note": "夹具合成：旧侧 radon 块 CC 缺失但 LOC 可得，不得补 0",
+        "pr_url": ""
+      },
+      "files": [
+        {
+          "after": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 2,
+              "for": 2,
+              "if": 6,
+              "match": 0,
+              "returns": 5,
+              "try": 0,
+              "while": 0,
+              "with": 0
+            },
+            "exists": true,
+            "loc": 86,
+            "max_block_cc": 5,
+            "max_function_cc": 4,
+            "max_nesting": 3,
+            "path": "alpha/report.py",
+            "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb00032e",
+            "sloc": 60
+          },
+          "before": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 2,
+              "for": 2,
+              "if": 6,
+              "match": 0,
+              "returns": 5,
+              "try": 0,
+              "while": 0,
+              "with": 0
+            },
+            "exists": true,
+            "loc": 86,
+            "max_block_cc": null,
+            "max_function_cc": null,
+            "max_nesting": 3,
+            "path": "alpha/report.py",
+            "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000004",
+            "sloc": 60
+          },
+          "category": "PRODUCTION",
+          "churn": {
+            "added": 0,
+            "deleted": 0
+          },
+          "delta": {
+            "decision": 0,
+            "early_return": 0,
+            "exception": 0,
+            "loc": 0,
+            "loop": 0,
+            "max_nesting": 0,
+            "sloc": 0,
+            "source_lines": 0,
+            "with": 0
+          },
+          "diff": null,
+          "missing": [
+            "BLOCK_CC_UNAVAILABLE"
+          ],
+          "new_path": "alpha/report.py",
+          "old_path": "alpha/report.py",
+          "pair": {
+            "after": {
+              "cc": 4,
+              "control": {
+                "early_returns": 1,
+                "for": 1,
+                "if": 3,
+                "match": 0,
+                "returns": 2,
+                "try": 0,
+                "while": 0,
+                "with": 0
+              },
+              "loc": 20,
+              "max_nesting": 2,
+              "sloc": 15
+            },
+            "before": {
+              "cc": null,
+              "control": {
+                "early_returns": 1,
+                "for": 1,
+                "if": 3,
+                "match": 0,
+                "returns": 2,
+                "try": 0,
+                "while": 0,
+                "with": 0
+              },
+              "loc": 20,
+              "max_nesting": 2,
+              "sloc": 15
+            },
+            "delta": {
+              "cc": null,
+              "decision": 0,
+              "early_return": 0,
+              "exception": 0,
+              "loc": 0,
+              "loop": 0,
+              "max_nesting": 0,
+              "sloc": 0,
+              "source_lines": 0,
+              "with": 0
+            },
+            "end_line_after": 49,
+            "end_line_before": 49,
+            "match_method": "P1",
+            "qualified_name": "alpha.report.summarize",
+            "reason": "",
+            "start_line_after": 30,
+            "start_line_before": 30,
+            "status": "matched"
+          },
+          "status": "M"
+        }
+      ],
+      "issue_number": 813,
+      "label": "fixture",
+      "pr_number": 814,
+      "shas": {
+        "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000004",
+        "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb00032e"
+      },
+      "summary": {
+        "files_total": 1,
+        "functions_changed": 1,
+        "missing": [
+          "BLOCK_CC_UNAVAILABLE"
+        ],
+        "missing_count": 1,
+        "production_churn": 0,
+        "production_files": 1
+      },
+      "title": "PR #814 · 旧 LOC 86、块 CC 不可估：页面显示“—（不可估）”而非 0"
+    },
+    {
+      "case_id": "792",
+      "evidence": {
+        "closed_at_utc": "2020-02-20T01:00:00Z",
+        "evidence_type": "C",
+        "issue_url": "",
+        "landing_method": "SQUASH_MERGE",
+        "merge_method": "SQUASH",
+        "merged_at_utc": "2020-02-20T02:00:00Z",
+        "note": "夹具合成：仅测试说明拼写修正；含 revert/bug 关键词但严格标签排除，生产文件不进入静态分析",
+        "pr_url": ""
+      },
+      "files": [
+        {
+          "after": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 0,
+              "for": 0,
+              "if": 2,
+              "match": 0,
+              "returns": 2,
+              "try": 0,
+              "while": 0,
+              "with": 0
+            },
+            "exists": true,
+            "loc": 52,
+            "max_block_cc": 3,
+            "max_function_cc": 3,
+            "max_nesting": 2,
+            "path": "tests/test_util.py",
+            "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000319",
+            "sloc": 42
+          },
+          "before": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 0,
+              "for": 0,
+              "if": 2,
+              "match": 0,
+              "returns": 2,
+              "try": 0,
+              "while": 0,
+              "with": 0
+            },
+            "exists": true,
+            "loc": 52,
+            "max_block_cc": 3,
+            "max_function_cc": 3,
+            "max_nesting": 2,
+            "path": "tests/test_util.py",
+            "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000005",
+            "sloc": 42
+          },
+          "category": "TEST",
+          "churn": {
+            "added": 1,
+            "deleted": 1
+          },
+          "delta": {
+            "decision": 0,
+            "early_return": 0,
+            "exception": 0,
+            "loc": 0,
+            "loop": 0,
+            "max_nesting": 0,
+            "sloc": 0,
+            "source_lines": 0,
+            "with": 0
+          },
+          "diff": {
+            "available": true,
+            "format": "unified",
+            "hunks": [
+              {
+                "lines": [
+                  {
+                    "new_no": null,
+                    "old_no": 36,
+                    "tag": "-",
+                    "text": "        \"clamp valus out of range\""
+                  },
+                  {
+                    "new_no": 36,
+                    "old_no": null,
+                    "tag": "+",
+                    "text": "        \"clamp value out of range\""
+                  }
+                ],
+                "new_lines": 2,
+                "new_start": 36,
+                "old_lines": 2,
+                "old_start": 36
+              }
+            ],
+            "max_lines": 400,
+            "origin": "synthetic",
+            "reason": "",
+            "truncated": false
+          },
+          "missing": [],
+          "new_path": "tests/test_util.py",
+          "old_path": "tests/test_util.py",
+          "pair": {
+            "after": {
+              "cc": 1,
+              "control": {
+                "early_returns": 0,
+                "for": 0,
+                "if": 0,
+                "match": 0,
+                "returns": 1,
+                "try": 0,
+                "while": 0,
+                "with": 0
+              },
+              "loc": 12,
+              "max_nesting": 1,
+              "sloc": 10
+            },
+            "before": {
+              "cc": 1,
+              "control": {
+                "early_returns": 0,
+                "for": 0,
+                "if": 0,
+                "match": 0,
+                "returns": 1,
+                "try": 0,
+                "while": 0,
+                "with": 0
+              },
+              "loc": 12,
+              "max_nesting": 1,
+              "sloc": 10
+            },
+            "delta": {
+              "cc": 0,
+              "decision": 0,
+              "early_return": 0,
+              "exception": 0,
+              "loc": 0,
+              "loop": 0,
+              "max_nesting": 0,
+              "sloc": 0,
+              "source_lines": 0,
+              "with": 0
+            },
+            "end_line_after": 41,
+            "end_line_before": 41,
+            "match_method": "P1",
+            "qualified_name": "tests.test_util.test_clamp_message",
+            "reason": "",
+            "start_line_after": 30,
+            "start_line_before": 30,
+            "status": "matched"
+          },
+          "status": "M"
+        },
+        {
+          "after": null,
+          "before": null,
+          "category": "PRODUCTION",
+          "churn": {
+            "added": null,
+            "deleted": null
+          },
+          "delta": null,
+          "diff": {
+            "available": false,
+            "format": "unified",
+            "hunks": [],
+            "max_lines": 400,
+            "origin": "synthetic",
+            "reason": "NO_OBJECT",
+            "truncated": false
+          },
+          "missing": [
+            "SOURCE_EXCLUDED_PRODUCTION"
+          ],
+          "new_path": "alpha/util.py",
+          "old_path": "alpha/util.py",
+          "pair": null,
+          "status": "MISSING_SOURCE"
+        }
+      ],
+      "issue_number": 792,
+      "label": "p2-counter",
+      "pr_number": 793,
+      "shas": {
+        "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000005",
+        "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000319"
+      },
+      "summary": {
+        "files_total": 2,
+        "functions_changed": 1,
+        "missing": [
+          "SOURCE_EXCLUDED_PRODUCTION"
+        ],
+        "missing_count": 1,
+        "production_churn": null,
+        "production_files": 1
+      },
+      "title": "PR #793 · P2 反例：测试说明拼写变化、关键词回退、生产分析排除"
+    },
+    {
+      "case_id": "901",
+      "evidence": {
+        "closed_at_utc": "2020-03-15T00:00:00Z",
+        "evidence_type": "A",
+        "issue_url": "",
+        "landing_method": "SQUASH_MERGE",
+        "merge_method": "SQUASH",
+        "merged_at_utc": "2020-03-15T01:00:00Z",
+        "note": "夹具合成：文件被删除，新侧不存在",
+        "pr_url": ""
+      },
+      "files": [
+        {
+          "after": null,
+          "before": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 1,
+              "for": 0,
+              "if": 2,
+              "match": 0,
+              "returns": 2,
+              "try": 0,
+              "while": 0,
+              "with": 0
+            },
+            "exists": true,
+            "loc": 30,
+            "max_block_cc": 3,
+            "max_function_cc": 3,
+            "max_nesting": 2,
+            "path": "alpha/legacy.py",
+            "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000006",
+            "sloc": 24
+          },
+          "category": "PRODUCTION",
+          "churn": {
+            "added": 0,
+            "deleted": 30
+          },
+          "delta": null,
+          "diff": {
+            "available": true,
+            "format": "unified",
+            "hunks": [
+              {
+                "lines": [
+                  {
+                    "new_no": null,
+                    "old_no": 1,
+                    "tag": "-",
+                    "text": "def old_helper(value):"
+                  },
+                  {
+                    "new_no": null,
+                    "old_no": 2,
+                    "tag": "-",
+                    "text": "    if value is None:"
+                  },
+                  {
+                    "new_no": null,
+                    "old_no": 3,
+                    "tag": "-",
+                    "text": "        return 0"
+                  }
+                ],
+                "new_lines": 0,
+                "new_start": 0,
+                "old_lines": 3,
+                "old_start": 1
+              }
+            ],
+            "max_lines": 400,
+            "origin": "synthetic",
+            "reason": "",
+            "truncated": false
+          },
+          "missing": [],
+          "new_path": null,
+          "old_path": "alpha/legacy.py",
+          "pair": {
+            "after": null,
+            "before": {
+              "cc": 3,
+              "control": {
+                "early_returns": 1,
+                "for": 0,
+                "if": 2,
+                "match": 0,
+                "returns": 2,
+                "try": 0,
+                "while": 0,
+                "with": 0
+              },
+              "loc": 18,
+              "max_nesting": 2,
+              "sloc": 14
+            },
+            "delta": null,
+            "end_line_after": null,
+            "end_line_before": 25,
+            "match_method": "P1",
+            "qualified_name": "alpha.legacy.old_helper",
+            "reason": "NO_COUNTERPART",
+            "start_line_after": null,
+            "start_line_before": 8,
+            "status": "deleted"
+          },
+          "status": "D"
+        }
+      ],
+      "issue_number": 900,
+      "label": "fixture",
+      "pr_number": 901,
+      "shas": {
+        "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000006",
+        "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000385"
+      },
+      "summary": {
+        "files_total": 1,
+        "functions_changed": 1,
+        "missing": [],
+        "missing_count": 0,
+        "production_churn": 30,
+        "production_files": 1
+      },
+      "title": "删除文件：after 为空、delta 为空，不把新侧补成 0"
+    },
+    {
+      "case_id": "902",
+      "evidence": {
+        "closed_at_utc": null,
+        "evidence_type": "A",
+        "issue_url": "",
+        "landing_method": "SQUASH_MERGE",
+        "merge_method": "SQUASH",
+        "merged_at_utc": "2020-03-16T00:00:00Z",
+        "note": "夹具合成：old_name.py → new_name.py，无内容变更",
+        "pr_url": ""
+      },
+      "files": [
+        {
+          "after": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 0,
+              "for": 0,
+              "if": 2,
+              "match": 0,
+              "returns": 2,
+              "try": 0,
+              "while": 0,
+              "with": 0
+            },
+            "exists": true,
+            "loc": 40,
+            "max_block_cc": 3,
+            "max_function_cc": 3,
+            "max_nesting": 2,
+            "path": "alpha/new_name.py",
+            "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000386",
+            "sloc": 30
+          },
+          "before": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 0,
+              "for": 0,
+              "if": 2,
+              "match": 0,
+              "returns": 2,
+              "try": 0,
+              "while": 0,
+              "with": 0
+            },
+            "exists": true,
+            "loc": 40,
+            "max_block_cc": 3,
+            "max_function_cc": 3,
+            "max_nesting": 2,
+            "path": "alpha/old_name.py",
+            "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000007",
+            "sloc": 30
+          },
+          "category": "PRODUCTION",
+          "churn": {
+            "added": 0,
+            "deleted": 0
+          },
+          "delta": null,
+          "diff": {
+            "available": true,
+            "format": "unified",
+            "hunks": [],
+            "max_lines": 400,
+            "origin": "synthetic",
+            "reason": "PURE_RENAME",
+            "truncated": false
+          },
+          "missing": [],
+          "new_path": "alpha/new_name.py",
+          "old_path": "alpha/old_name.py",
+          "pair": {
+            "after": {
+              "cc": 3,
+              "control": {
+                "early_returns": 0,
+                "for": 0,
+                "if": 2,
+                "match": 0,
+                "returns": 2,
+                "try": 0,
+                "while": 0,
+                "with": 0
+              },
+              "loc": 20,
+              "max_nesting": 2,
+              "sloc": 16
+            },
+            "before": {
+              "cc": 3,
+              "control": {
+                "early_returns": 0,
+                "for": 0,
+                "if": 2,
+                "match": 0,
+                "returns": 2,
+                "try": 0,
+                "while": 0,
+                "with": 0
+              },
+              "loc": 20,
+              "max_nesting": 2,
+              "sloc": 16
+            },
+            "delta": {
+              "cc": 0,
+              "decision": 0,
+              "early_return": 0,
+              "exception": 0,
+              "loc": 0,
+              "loop": 0,
+              "max_nesting": 0,
+              "sloc": 0,
+              "source_lines": 0,
+              "with": 0
+            },
+            "end_line_after": 24,
+            "end_line_before": 24,
+            "match_method": "P1",
+            "qualified_name": "alpha.old_name.process",
+            "reason": "",
+            "start_line_after": 5,
+            "start_line_before": 5,
+            "status": "matched"
+          },
+          "status": "R"
+        }
+      ],
+      "issue_number": 0,
+      "label": "fixture",
+      "pr_number": 902,
+      "shas": {
+        "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000007",
+        "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000386"
+      },
+      "summary": {
+        "files_total": 1,
+        "functions_changed": 1,
+        "missing": [],
+        "missing_count": 0,
+        "production_churn": 0,
+        "production_files": 1
+      },
+      "title": "纯改名：逻辑签名不变、churn 0、文件级 delta 为空"
+    },
+    {
+      "case_id": "903",
+      "evidence": {
+        "closed_at_utc": null,
+        "evidence_type": "A",
+        "issue_url": "",
+        "landing_method": "SQUASH_MERGE",
+        "merge_method": "SQUASH",
+        "merged_at_utc": "2020-03-17T00:00:00Z",
+        "note": "夹具合成：函数级配对歧义，按规则不配对",
+        "pr_url": ""
+      },
+      "files": [
+        {
+          "after": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 2,
+              "for": 2,
+              "if": 6,
+              "match": 0,
+              "returns": 6,
+              "try": 0,
+              "while": 0,
+              "with": 0
+            },
+            "exists": true,
+            "loc": 134,
+            "max_block_cc": 6,
+            "max_function_cc": 6,
+            "max_nesting": 4,
+            "path": "alpha/core.py",
+            "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000387",
+            "sloc": 104
+          },
+          "before": {
+            "analysis_status": "OK",
+            "control": {
+              "early_returns": 2,
+              "for": 2,
+              "if": 6,
+              "match": 0,
+              "returns": 6,
+              "try": 0,
+              "while": 0,
+              "with": 0
+            },
+            "exists": true,
+            "loc": 130,
+            "max_block_cc": 6,
+            "max_function_cc": 6,
+            "max_nesting": 4,
+            "path": "alpha/core.py",
+            "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000008",
+            "sloc": 100
+          },
+          "category": "PRODUCTION",
+          "churn": {
+            "added": 6,
+            "deleted": 6
+          },
+          "delta": null,
+          "diff": {
+            "available": true,
+            "format": "unified",
+            "hunks": [
+              {
+                "lines": [
+                  {
+                    "new_no": 60,
+                    "old_no": 60,
+                    "tag": " ",
+                    "text": "    def run(self):"
+                  },
+                  {
+                    "new_no": 61,
+                    "old_no": null,
+                    "tag": "+",
+                    "text": "        # 同名函数出现多个候选"
+                  },
+                  {
+                    "new_no": 62,
+                    "old_no": 61,
+                    "tag": " ",
+                    "text": "        return self._step()"
+                  }
+                ],
+                "new_lines": 2,
+                "new_start": 60,
+                "old_lines": 2,
+                "old_start": 60
+              }
+            ],
+            "max_lines": 400,
+            "origin": "synthetic",
+            "reason": "",
+            "truncated": false
+          },
+          "missing": [
+            "FUNCTION_AMBIGUOUS"
+          ],
+          "new_path": "alpha/core.py",
+          "old_path": "alpha/core.py",
+          "pair": {
+            "after": null,
+            "before": null,
+            "delta": null,
+            "end_line_after": null,
+            "end_line_before": null,
+            "match_method": null,
+            "qualified_name": null,
+            "reason": "AMBIGUOUS_NAME",
+            "start_line_after": null,
+            "start_line_before": null,
+            "status": "ambiguous"
+          },
+          "status": "AMBIGUOUS"
+        }
+      ],
+      "issue_number": 0,
+      "label": "fixture",
+      "pr_number": 903,
+      "shas": {
+        "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000008",
+        "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000387"
+      },
+      "summary": {
+        "files_total": 1,
+        "functions_changed": 0,
+        "missing": [
+          "FUNCTION_AMBIGUOUS"
+        ],
+        "missing_count": 1,
+        "production_churn": 12,
+        "production_files": 1
+      },
+      "title": "配对歧义：同名函数多个候选，拒绝配对且不任选一侧"
+    },
+    {
+      "case_id": "904",
+      "evidence": {
+        "closed_at_utc": null,
+        "evidence_type": "A",
+        "issue_url": "",
+        "landing_method": "SQUASH_MERGE",
+        "merge_method": "SQUASH",
+        "merged_at_utc": "2020-03-18T00:00:00Z",
+        "note": "夹具合成：新旧对象不可读，仅保留元数据",
+        "pr_url": ""
+      },
+      "files": [
+        {
+          "after": null,
+          "before": null,
+          "category": "PRODUCTION",
+          "churn": {
+            "added": null,
+            "deleted": null
+          },
+          "delta": null,
+          "diff": {
+            "available": false,
+            "format": "unified",
+            "hunks": [],
+            "max_lines": 400,
+            "origin": "synthetic",
+            "reason": "NO_OBJECT",
+            "truncated": false
+          },
+          "missing": [
+            "NEW_OBJECT_MISSING",
+            "OLD_OBJECT_MISSING"
+          ],
+          "new_path": "alpha/render.py",
+          "old_path": "alpha/render.py",
+          "pair": null,
+          "status": "MISSING_SOURCE"
+        }
+      ],
+      "issue_number": 0,
+      "label": "fixture",
+      "pr_number": 904,
+      "shas": {
+        "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000009",
+        "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000388"
+      },
+      "summary": {
+        "files_total": 1,
+        "functions_changed": 0,
+        "missing": [
+          "NEW_OBJECT_MISSING",
+          "OLD_OBJECT_MISSING"
+        ],
+        "missing_count": 2,
+        "production_churn": null,
+        "production_files": 1
+      },
+      "title": "无源码：本地 Git 对象缺失，仅展示元数据与缺失原因"
+    }
+  ],
+  "generated_from": {
+    "change_run": 1,
+    "collection_run": 1,
+    "snapshot_id": null,
+    "trace_run": 1
+  },
+  "notes": [
+    "自包含合成夹具（FIXTURE），非真实仓库运行；Diff 为合成样例（synthetic）。",
+    "字段与枚举定义见 docs/F12-F13-cases-contract.md。"
+  ],
+  "origin": "FIXTURE",
+  "repo": "fixture/alpha",
+  "rule_version": "F12-metrics-1",
+  "schema": "F12-cases-1",
+  "window": {
+    "end": "2020-04-01T00:00:00Z",
+    "start": "2020-01-01T00:00:00Z"
+  }
+}

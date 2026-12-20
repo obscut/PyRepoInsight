@@ -24,6 +24,9 @@ HISTORY_PROTOCOL = "history-1"
 COMPARE_PROTOCOL = "compare-1"
 COMPARE_SCHEMA = "F06-comparison-1"
 BUNDLE_SCHEMA = "bundle-1"
+# F12：静态案例区块（可选；不改变核心四区块 available_sections 语义）
+CASES_SCHEMA = "F12-cases-1"
+CASE_RULE_VERSION = "F12-metrics-1"
 
 DEFAULT_PAGE_SIZE = 25
 MAX_PAGE_SIZE = 100
@@ -74,7 +77,14 @@ ARTIFACT_SPECS = {
         "months.csv": ("history_months", "text/csv", "csv"),
         "hotspots.csv": ("history_hotspots", "text/csv", "csv"),
     },
+    # F12 可选区块：静态案例（docs/F12-F13-cases-contract.md）。不属于 BLOCKS 核心四区块。
+    "cases": {
+        "cases.json": ("cases_summary", "application/json", None),
+    },
 }
+
+# 可选扩展区块（可出现在快照中，但不改变 available_sections / warnings 语义）
+OPTIONAL_BLOCKS = ("cases",)
 
 # 产物 kind -> (section, filename, content_type)
 ARTIFACT_KINDS = {}
@@ -87,6 +97,7 @@ BLOCK_PRIMARY_KIND = {
     "changes": "change_summary",
     "research": "research_summary",
     "history": "history_summary",
+    "cases": "cases_summary",
 }
 
 # 错误码 -> 默认 HTTP 状态

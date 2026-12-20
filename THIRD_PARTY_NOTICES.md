@@ -28,6 +28,19 @@
 
 安装器 `pip`（26.2.1，MIT）随虚拟环境提供，不属于本项目的直接依赖。
 
+## 1.1 可选实验依赖（requirements-lab.txt，F11；默认不安装，不随源码包分发二进制）
+
+仅用于 `tools/experiments/` 的本地离线教学实验与动态分析（B1/B3）；主程序与默认 `pytest` 套件不依赖它们。
+
+| 组件 | 锁定版本 | 来源 | 许可证 | 用途 |
+|---|---|---|---|---|
+| hypothesis | 6.177.1 | https://github.com/HypothesisWorks/hypothesis | MPL-2.0 | 性质化（模糊）测试样例生成（B1） |
+| coverage | 7.18.0 | https://github.com/nedbat/coveragepy | Apache-2.0 | 分支覆盖采集（B3） |
+| sortedcontainers | 2.4.0 | https://github.com/grantjenks/python-sortedcontainers | Apache-2.0 | hypothesis 依赖（间接） |
+
+B2 的 `tools/experiments/upstream_check.py` 可用 SymPy（1.14.0，BSD-3-Clause；依赖 mpmath 1.3.0，BSD-3-Clause）
+在隔离环境做离线纯数学校验；SymPy/mpmath 不列入任何依赖文件，默认不安装。
+
 ## 2. 外部工具（不随源码包分发，需要用户自行安装）
 
 | 工具 | 核对版本 | 来源 | 许可证 | 用途 |
@@ -49,7 +62,9 @@
   - `core/change_git.py`、`core/history_git.py`、`core/trace_git.py` 通过 `subprocess`
     调用系统 `git`；
   - Web 与 ORM 使用 `Django`；
-  - 测试使用 `pytest` + `pytest-django`。
+  - 测试使用 `pytest` + `pytest-django`；
+  - 可选实验工具（`tools/experiments/`）调用 `hypothesis` 与 `coverage`（`coverage.py`），未安装时自动降级/跳过；
+  - 案例导出（`core/case_export.py`）通过 `subprocess` 只读调用系统 `git`（`rev-parse`/`show`/`diff`，禁外部 diff/textconv）。
 - 本项目**未修改**上述第三方组件的源码，仅通过其公开接口调用。
 
 ## 4. 再分发注意事项

@@ -47,7 +47,7 @@ import release_manifest as RM  # noqa: E402
 ALL_CHECKS = ["R01", "R02", "R03", "R04", "R05", "R06", "R07", "R08", "R09", "R10", "L01"]
 CHECK_NAMES = {
     "R01": "源码包完整性与解包",
-    "R02": "全新安装（setup 两次，0011 迁移，五套夹具）",
+    "R02": "全新安装（setup 两次，0012 迁移，五套夹具）",
     "R03": "离线启动两次与八入口",
     "R04": "浏览五套样例与多仓比较（含不兼容拒绝）",
     "R05": "Web 提交 EXPORT、下载与 verify_bundle --recompute",
@@ -60,12 +60,12 @@ CHECK_NAMES = {
 }
 CHECK_EXPECT = {
     "R01": "解包目录逐文件大小与 SHA-256 匹配清单；无敏感/运行期文件；SHA256SUMS 一致",
-    "R02": "连续两次 setup 退出 0；迁移到 0011；五套夹具各 1 个快照；第二次复用；开发库不变",
+    "R02": "连续两次 setup 退出 0；迁移到 0012；五套夹具各 1 个快照；第二次复用；开发库不变",
     "R03": "无 Token 启动成功；/ 与 /app/ 八入口 200；CSS/JS 本地加载；重复启动不产生额外进程",
     "R04": "alpha/beta/gamma/empty/partial 均可浏览且标注 FIXTURE；alpha+beta 可比两行；gamma 组合 409",
     "R05": "任务 SUCCESS；下载摘要匹配；verify_bundle --recompute 退出 0；篡改 CSV 后非零且原包可用",
     "R06": "端口被占用时拒绝且不误杀；未运行时 stop 返回 0；重复停止安全；重启后历史保留",
-    "R07": "旧库副本 0010→0011 后关键表行数不变；空库从零迁移到 0011；开发库 SHA-256 不变",
+    "R07": "旧库副本 0010→0012 后关键表行数不变；空库从零迁移到 0012；开发库 SHA-256 不变",
     "R08": "pytest 零失败且通过数不低于 643；check 0 issues；makemigrations --check 无漂移",
     "R09": "同一文件集重建 ZIP 与原包字节一致；缺失迁移/缺失夹具/注入假密钥的副本被拒绝且不泄露值",
     "R10": "另一干净目录按 README 命令完成安装、启动、浏览、比较、导出与停止",
@@ -451,7 +451,7 @@ class Smoke:
         first = self.ps("setup.ps1", cwd=dest, env=env, timeout=900)
         require(first.rc == 0, f"第一次 setup.ps1 退出码 {first.rc}: {first.tail}", "首次安装失败", str(dest))
         check1 = self.demo_check(dest)
-        require(check1.get("ok") and check1.get("latest_migration") == "0011_f08_snapshots_jobs"
+        require(check1.get("ok") and check1.get("latest_migration") == "0012_f12_cases_section"
                 and len(check1.get("snapshots", [])) == 5,
                 f"demo_check: {json.dumps(check1, ensure_ascii=False)[:300]}",
                 "首次安装后迁移或夹具未就绪")
@@ -709,11 +709,11 @@ class Smoke:
         with sqlite3.connect(empty_db) as conn:
             applied = [r[0] for r in conn.execute(
                 "SELECT name FROM django_migrations WHERE app='analysis' ORDER BY name")]
-        require(applied and applied[-1] == "0011_f08_snapshots_jobs" and applied[0] == "0001_initial",
+        require(applied and applied[-1] == "0012_f12_cases_section" and applied[0] == "0001_initial",
                 f"空库迁移记录: {applied[:2]}..{applied[-1:] if applied else []}", "空库迁移不完整")
 
         # (b) 旧库（0010）副本升级
-        detail = "空库 0001→0011 通过"
+        detail = "空库 0001→0012 通过"
         if self.dev_db and self.dev_db.is_file():
             old_copy = work / "old_copy.sqlite3"
             shutil.copyfile(self.dev_db, old_copy)
@@ -723,8 +723,8 @@ class Smoke:
                 tables = [r[0] for r in conn.execute(
                     "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'analysis_%' ORDER BY name")]
                 before_counts = {t: conn.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0] for t in tables}
-            if before_applied and before_applied[-1] == "0011_f08_snapshots_jobs":
-                detail += f"；开发库副本已在 0011，无法验证 0010 升级（原库迁移记录 {len(before_applied)} 条）"
+            if before_applied and before_applied[-1] == "0012_f12_cases_section":
+                detail += f"；开发库副本已在 0012，无法验证 0010 升级（原库迁移记录 {len(before_applied)} 条）"
             else:
                 settings_b = work / "r07_old_settings.py"
                 settings_b.write_text(
@@ -741,13 +741,13 @@ class Smoke:
                     after_counts = {t: conn.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
                                     for t in tables if t in [r[0] for r in conn.execute(
                                         "SELECT name FROM sqlite_master WHERE type='table'")]}
-                require(after_applied[-1] == "0011_f08_snapshots_jobs",
-                        f"旧库升级后迁移: {after_applied[-1]}", "旧库未升级到 0011")
+                require(after_applied[-1] == "0012_f12_cases_section",
+                        f"旧库升级后迁移: {after_applied[-1]}", "旧库未升级到 0012")
                 changed = {t: (before_counts[t], after_counts.get(t)) for t in before_counts
                            if before_counts[t] != after_counts.get(t)}
                 require(not changed, f"升级后行数变化: {list(changed.items())[:3]}", "旧库数据行数变化")
                 total_rows = sum(before_counts.values())
-                detail += (f"；0010 旧库副本（{len(before_counts)} 张 analysis_* 表、{total_rows} 行）升级到 0011，"
+                detail += (f"；0010 旧库副本（{len(before_counts)} 张 analysis_* 表、{total_rows} 行）升级到 0012，"
                            f"原有表行数全部不变")
             require(RM.sha256_file(self.dev_db) == self.dev_db_sha_before,
                     "开发库 qwerty.sqlite3 被修改", "开发库内容发生变化")
@@ -812,7 +812,7 @@ class Smoke:
         ignore = shutil.ignore_patterns(".venv", "var", "dist", "__pycache__", ".pytest_cache", ".git")
         fake_secret = "ghp_" + "Qz7" * 10
         for name, mutate, expect_keyword in (
-            ("missing-migration", lambda root: (root / "analysis/migrations/0011_f08_snapshots_jobs.py").unlink(), "missing_migration"),
+            ("missing-migration", lambda root: (root / "analysis/migrations/0012_f12_cases_section.py").unlink(), "missing_migration"),
             ("missing-fixture", lambda root: (root / "tests/fixtures/v3/normal/snapshot.json").unlink(), "missing_fixture"),
             ("fake-secret", lambda root: (root / "README.md").write_text(
                 (root / "README.md").read_text(encoding="utf-8") + f"\n泄露样例: {fake_secret}\n", encoding="utf-8"),

@@ -10,6 +10,7 @@
     {% for opt, url in section_urls.items %}
       <a class="badge {% if section == opt %}ok{% else %}muted{% endif %}" href="{{ url }}">{{ opt }}</a>
     {% endfor %}
+    <a class="badge muted" href="{% url 'app:cases' snapshot.meta.snapshot_id %}">案例查询</a>
   </nav>
 
   <form method="get" action="" class="form-grid" style="margin-top:14px">

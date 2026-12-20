@@ -5,11 +5,11 @@
     python scripts/demo_check.py --settings config.settings
 
 输出一行 JSON：
-    {"ok": true, "database": "...", "latest_migration": "0011_f08_snapshots_jobs",
+    {"ok": true, "database": "...", "latest_migration": "0012_f12_cases_section",
      "migrations_applied": [...], "snapshots": [{"repository","source","snapshot_id"}],
      "missing_fixtures": []}
 
-退出码：0 = 迁移到 0011 且五套夹具快照齐全；1 = 未就绪（输出 error 字段）。
+退出码：0 = 迁移到 0012 且五套夹具快照齐全；1 = 未就绪（输出 error 字段）。
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-EXPECTED_MIGRATION = "0011_f08_snapshots_jobs"
+EXPECTED_MIGRATION = "0012_f12_cases_section"
 REQUIRED_REPOS = ("fixture/alpha", "fixture/beta", "fixture/empty",
                   "fixture/partial", "fixture/gamma")
 

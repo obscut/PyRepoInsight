@@ -6,6 +6,7 @@ gateway 入队；下载经 gateway.open_artifact 校验归属与摘要。
 """
 from __future__ import annotations
 
+import logging
 import uuid
 from typing import Any, Dict, Optional
 
@@ -13,12 +14,70 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
+from analysis.services import contracts as C
 from analysis.services import gateway
 from analysis.services.rows import ROW_CONFIG
 from analysis.web import helpers as H
 
+logger = logging.getLogger(__name__)
+
 ROW_SECTIONS = ("edges", "changesets", "files", "functions", "issues",
                 "months", "hotspots")
+
+
+# ----------------------------------------------------------------------
+# 静态案例（F12-cases-1，只读）
+# ----------------------------------------------------------------------
+def _cases_call(method: str, *args) -> dict:
+    """案例区块网关调用：F14 接口未就绪时返回可读 409，不向页面抛 500。
+
+    成功 / 领域错误均经网关信封返回；页面不在视图或模板重算指标。
+    """
+    impl = gateway.get_gateway()
+    if not hasattr(impl, method):
+        return C.fail(C.GatewayError(
+            "SECTION_UNAVAILABLE",
+            "案例查询区块尚未随服务发布（F14 接口未就绪）", field="cases"))
+    try:
+        data = getattr(impl, method)(*args)
+    except C.GatewayError as exc:
+        return C.fail(exc)
+    except Exception:  # noqa: BLE001 - 统一 500 信封，不向页面泄露堆栈
+        logger.exception("gateway.%s 内部错误", method)
+        return C.fail(C.GatewayError("INTERNAL", "内部错误，请稍后重试"))
+    return C.ok(data)
+
+
+@require_GET
+def cases(request, snapshot_id: str):
+    snap, err = H.snapshot_context(request, snapshot_id)
+    if err is not None:
+        return err
+    env = _cases_call("list_cases", snapshot_id)
+    if env["error"]:
+        return H.render_error(request, env, extra={"snapshot": snap})
+    data = env["data"]
+    items = data.get("items") or []
+    return render(request, "analysis/app/cases.html", {
+        "snapshot": snap, "cases": data, "items": items,
+        "total": data.get("total"),
+    })
+
+
+@require_GET
+def case_detail(request, snapshot_id: str, case_id: str):
+    snap, err = H.snapshot_context(request, snapshot_id)
+    if err is not None:
+        return err
+    case_id = str(case_id or "").strip()
+    env = _cases_call("get_case", snapshot_id, case_id)
+    if env["error"]:
+        return H.render_error(request, env, extra={"snapshot": snap})
+    data = env["data"]
+    case = H.case_view(data.get("case") or {})
+    return render(request, "analysis/app/case_detail.html", {
+        "snapshot": snap, "case": case, "case_meta": data, "groups": case["groups"],
+    })
 
 
 # ----------------------------------------------------------------------
@@ -219,6 +278,7 @@ def compare(request):
     result: Optional[dict] = None
     error: Optional[dict] = None
     metric_rows: list[dict] = []
+    months_series: list[dict] = []
     status = 200
 
     if len(selected) >= 2:
@@ -243,12 +303,24 @@ def compare(request):
                         "reason": m.get("reason"), "n": m.get("n"),
                         "numerator": m.get("numerator"), "denominator": m.get("denominator"),
                     })
+                # 归一化指标（每百次落地等）与原始计数指标分组展示
+                scale = "normalized" if key == "bugs_per_100_landings" else "raw"
                 metric_rows.append({"key": key, "label": label or key,
-                                    "unit": unit, "cells": cells})
+                                    "unit": unit, "scale": scale, "cells": cells})
+            # 各快照 F06 月数据，供同尺度趋势图；缺失月份断线不补零
+            repo_by_sid = {r["snapshot_id"]: r["repo"] for r in result["rows"]}
+            for sid in selected:
+                m_env = gateway.get_rows(sid, "months", size=100)
+                if m_env["error"]:
+                    continue
+                months_series.append({"snapshot_id": sid,
+                                      "label": repo_by_sid.get(sid, sid),
+                                      "items": m_env["data"]["items"]})
 
     return render(request, "analysis/app/compare.html", {
         "snapshots": items, "selected": selected,
         "result": result, "error": error, "metric_rows": metric_rows,
+        "months_series": months_series,
     }, status=status)
 
 

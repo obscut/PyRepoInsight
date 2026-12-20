@@ -1,0 +1,8 @@
+# F11 实验独立依赖（B1 模糊测试 / B3 动态分析）。
+# 不写入 requirements.txt；主程序与默认 pytest 套件不依赖本文件。
+# 实测环境：Windows 11 / Python 3.13.15 / 2026-12-20（.venv）。
+# 安装：.venv\Scripts\python.exe -m pip install -r requirements-lab.txt
+
+hypothesis==6.177.1
+coverage==7.18.0
+sortedcontainers==2.4.0

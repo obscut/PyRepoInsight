@@ -3,8 +3,32 @@
 本文件记录 PyRepoInsight 自 V3.0 起的版本级变更。F01–F08 的逐次整改细节与验收数值保留在
 本机开发阶段文档中（不随仓库分发），此处只做版本摘要。
 
-## [v3.0.0] — 2026-12-20 — V3.0 正式发布（MIT 许可证、仓库发布整理与正式版本冻结）
+## [v3.1.0-rc.1] — 2026-12-20 — F10–F14 增量：双仓比较研究、教学实验与动态分析、静态案例、页面优化与工程集成
 
+定位：在 `v3.0.0`（F01–F09）基础上交付 F10–F14 候选版本；不改动 F01–F08 的既有统计口径与资格判定，
+不改动根开发库 `qwerty.sqlite3` 与既有运行产物（Run 7 等保持只读）；迁移至 0012，离线基线 842 项用例（837 通过、2 跳过、3 live 排除）。
+
+### 新增
+
+- **F10 双仓比较研究**：`scripts/compare_study.py`（纯离线、可复现）读取 ≥2 仓 F06 历史产物，输出 `experiment.json`、`comparison.csv`、`months.csv`、`hotspots.csv`、`observations.json`；新增月度趋势、每提交文本 churn、生产热点集中度（前 10 生产路径触达 ÷ 全部生产触达）、严格 Bug 覆盖率（与关键词回退分列）；窗口/协议/完整性/重复仓库/非法计数一律拒绝。真实数据：httpx `[2020-01-01, 2020-07-01)` 完成（143 提交、125 路径、生产热点集中度 0.5183、严格 Bug 覆盖率 3.5）；psf/requests 未完成采集，记 `BLOCKED`，不得用夹具替代。
+- **F11 教学实验与动态分析（可选）**：`tools/experiments/{runner,properties,trace_summary,upstream_check}.py` 与 `examples/` 自有样例；`requirements-lab.txt` 锁定 `hypothesis==6.177.1`、`coverage==7.18.0`、`sortedcontainers==2.4.0`。默认关闭、仅本地 CLI、不接收上传代码、子进程剔除令牌并阻断网络、只写 `var/extensions/`。B1：3 条性质 × 3 种子，失败最小反例、修正版通过、预期异常、预算耗尽、零发现均可复现；B3：分支覆盖 + 仅允许函数追踪，零分母记 `null`；B2：SymPy 1.14.0 离线 360 次整数运算核对零差异（未提交上游）。
+- **F12 静态案例**：`core/case_metrics.py`（最大控制嵌套深度、控制结构节点计数、LOC/SLOC、函数配对 delta）、`core/case_export.py`、`manage.py case_export`；`F12-cases-1` 契约（docs/F12-F13-cases-contract.md，本机开发文档）与 `cases` 可选区块。真实案例（encode/httpx）：#756→#758（`DeflateDecoder.decode` CC 2→3、LOC +5、生产 churn 8）、#720→#721（生产 churn 1）、#777→#1032（非 Python 保留 LOC/SLOC）、#792→#793（P2 反例、生产排除）、#814（旧 LOC 86、块 CC 为空）。
+- **F13 页面优化**：总览元信息头与可下钻卡片；新增只读案例页 `/app/snapshots/<uuid>/cases/`、`/cases/<case_id>/`（Issue→PR→提交→文件→函数、桌面双栏/窄屏统一受限 Diff、全部 HTML 转义、状态与缺失原因）；比较页多仓同尺度趋势图（原始数/归一化切换、缺失断线不补零、不排名）。
+- **F14 工程集成**：`cases` 区块与迁移 `0012_f12_cases_section`；`gateway.list_cases` / `gateway.get_case`（无区块 409 `SECTION_UNAVAILABLE`、未知 404、非法 400）；`normal` 夹具新增 9 个合成案例（`origin=FIXTURE`、Diff `synthetic`）；发布白名单纳入 `requirements-lab.txt` 与 `tools/experiments/`，迁移覆盖至 0012；新增 `tests/test_f14_cases.py`、`tests/test_f14_integration.py`。
+
+### 变更
+
+- `analysis/services/{contracts,snapshots,gateway,fake_gateway}.py`、`analysis/models.py`：新增可选 `cases` 区块（`cases/v1/cases.json`，kind `cases_summary`）；`available_sections` 仍只含核心四区块，兼容既有断言。
+- `scripts/release_manifest.py`：`DEFAULT_VERSION=v3.1.0-rc.1`、`REQUIRED_MIGRATION_MAX=12`、`INCLUDE_PREFIX_DIRS={"tools/experiments": …}`、根文件纳入 `requirements-lab.txt`；不纳入 `tools/sanitize_release_checks.py` 与开发阶段文档。
+- `scripts/{build_release,smoke_release,demo_check}.py`、`scripts/setup.ps1`、`.github/workflows/test.yml`：迁移与验收口径更新到 0012；`tests/test_c0_contracts.py` 产物总数 19→20（新增 `cases_summary`）、`tests/test_f09_release.py` 迁移数 11→12。
+- `analysis/templates/**`、`analysis/static/app.{css,js}`、`analysis/web/{views,urls,helpers}.py`：总览、比较、关联与案例页面；无第三方前端库、无外链、断网可用。
+
+### 验证与限制
+
+- 离线全量：`pytest -q` → 837 passed, 2 skipped, 3 deselected（1 既有 zipfile 警告）；`manage.py check`、`makemigrations --check --dry-run` 通过；`audit_release.py` PASS；`build_release.py` 生成 `dist/v3.1.0-rc.1/`；`smoke_release.py` R01–R10 见本机验收记录。
+- 限制：psf/requests 真实采集未完成（`BLOCKED`）；L01 真实联网训练默认 `NOT_RUN`；浏览器真实走查与 P2 实验页签 `NOT_RUN`（以 Django 测试客户端与静态检查为证据）；未推送远端、未创建远端发布。
+
+## [未发布] — 2026-12-20 — 开源发布整理（MIT 许可证、开发文档精简、CI 修正与验收记录脱敏）
 定位：基于干净 V3.0 基线（F01–F09）冻结并发布正式版本 `v3.0.0`（含 L01 瞬态网络重试与失败判定修正、
 仓库发布整理、MIT 许可证与开发文档精简）；不改变 F01–F08 分析口径；最终源码包、`SHA256SUMS` 与验收结论
 （R01–R10 + L01 全部 PASS）以 `dist/v3.0.0/` 与 GitHub Release `v3.0.0` 为准。

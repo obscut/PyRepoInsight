@@ -170,5 +170,109 @@
     });
   });
 
-  global.App = { drawBarChart: drawBarChart, drawMonthTrend: drawMonthTrend };
+  var COMPARE_COLORS = ["#006951", "#3a5f8d", "#8e4911", "#6b4e8f", "#9b2c2c"];
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+    });
+  }
+
+  /** 多仓同尺度月度趋势：series = [{snapshot_id, label, items:[{month, commits}]}]；
+   *  缺失月份断线不画零、不排名。 */
+  function drawCompareTrend(container, series) {
+    if (!container) return;
+    if (!series || !series.length) {
+      container.innerHTML = '<div class="empty">暂无月度数据</div>';
+      return;
+    }
+    var months = [];
+    series.forEach(function (s) {
+      (s.items || []).forEach(function (m) {
+        if (m && months.indexOf(m.month) < 0) months.push(m.month);
+      });
+    });
+    months.sort();
+    if (!months.length) {
+      container.innerHTML = '<div class="empty">暂无月度数据</div>';
+      return;
+    }
+    var width = 720, height = 260, padL = 34, padR = 12, padT = 16, padB = 46;
+    var max = 1;
+    series.forEach(function (s) {
+      (s.items || []).forEach(function (m) {
+        if (m && typeof m.commits === "number" && m.commits > max) max = m.commits;
+      });
+    });
+    var x = function (i) {
+      return padL + (months.length === 1 ? (width - padL - padR) / 2 : i * (width - padL - padR - 14) / (months.length - 1));
+    };
+    var y = function (v) { return padT + (max - v) * (height - padT - padB) / max; };
+
+    var svg = el("svg", { class: "chart", viewBox: "0 0 " + width + " " + height, role: "img", "aria-label": "多仓库月度提交趋势折线" });
+    for (var g = 0; g <= 4; g++) {
+      var gv = Math.round(max * g / 4);
+      svg.appendChild(el("line", { x1: padL, y1: y(gv), x2: width - padR, y2: y(gv), stroke: "#eef2ef" }));
+      svg.appendChild(textNode(String(gv), { x: 6, y: y(gv) + 4, "font-size": 11, fill: "#6b7b73" }));
+    }
+    months.forEach(function (m, i) {
+      svg.appendChild(textNode(m.slice(2), { x: x(i), y: height - 22, "text-anchor": "middle", "font-size": 11, fill: "#6b7b73" }));
+    });
+
+    series.forEach(function (s, si) {
+      var color = COMPARE_COLORS[si % COMPARE_COLORS.length];
+      var byMonth = {};
+      (s.items || []).forEach(function (m) { if (m) byMonth[m.month] = m; });
+      var seg = [];
+      var flush = function () {
+        if (seg.length > 1) {
+          var pts = seg.map(function (p) { return p.x + "," + p.y; }).join(" ");
+          svg.appendChild(el("polyline", { points: pts, fill: "none", stroke: color, "stroke-width": 2 }));
+        }
+        seg = [];
+      };
+      months.forEach(function (m, i) {
+        var row = byMonth[m];
+        if (!row || typeof row.commits !== "number") { flush(); return; }
+        seg.push({ x: x(i), y: y(row.commits) });
+      });
+      flush();
+      months.forEach(function (m, i) {
+        var row = byMonth[m];
+        if (!row || typeof row.commits !== "number") return;
+        svg.appendChild(el("circle", { cx: x(i), cy: y(row.commits), r: 3, fill: color }));
+      });
+      svg.appendChild(textNode(escapeHtml(s.label || s.snapshot_id), { x: padL + si * 150, y: height - 6, "font-size": 11, fill: color }));
+    });
+
+    container.innerHTML = "";
+    container.appendChild(svg);
+  }
+
+  /** 比较表原始数 / 归一化切换：控件与数据由服务端渲染，JS 仅显隐分组。 */
+  function initCompareScale(root) {
+    var box = root.querySelector(".scale-toggle");
+    if (!box) return;
+    var buttons = Array.prototype.slice.call(box.querySelectorAll("button[data-scale]"));
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var scale = btn.getAttribute("data-scale");
+        buttons.forEach(function (b) {
+          var on = b === btn;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        root.querySelectorAll("[data-row-scale]").forEach(function (row) {
+          row.style.display = row.getAttribute("data-row-scale") === scale ? "" : "none";
+        });
+      });
+    });
+  }
+
+  global.App = {
+    drawBarChart: drawBarChart,
+    drawMonthTrend: drawMonthTrend,
+    drawCompareTrend: drawCompareTrend,
+    initCompareScale: initCompareScale
+  };
 })(window);

@@ -44,9 +44,9 @@ def test_audit_includes_required_blocks():
     report = RM.audit(PROJECT_ROOT)
     included = set(report["included"])
     migrations = report["stats"]["migrations"]
-    assert len(migrations) == 11
+    assert len(migrations) == 12
     assert migrations[0].startswith("0001_")
-    assert migrations[-1].startswith("0011_")
+    assert migrations[-1].startswith("0012_")
     for rel in ("manage.py", "config/demo_settings.py", "analysis/services/demo.py",
                 "analysis/static/app.css", "analysis/static/app.js",
                 "tests/fixtures/v3/gamma/snapshot.json",
