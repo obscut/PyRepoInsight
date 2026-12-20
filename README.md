@@ -24,7 +24,7 @@ PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提
 | Web 操作台（F07/F13） | `/app/` 八个入口：总览、缺陷关联、代码分析、统计分析、数据导出、仓库管理、任务、仓库对比；V3.1 增补总览元信息头、比较页同尺度趋势图（原始/归一化切换、缺失断线不补零）、只读案例查询 `/app/snapshots/<uuid>/cases/`（详情含桌面双栏/窄屏统一受限 Diff、Halstead 与文件级 MI 两行，全部转义）、只读实验中心 `/app/experiments/`（属性测试/动态分析/实验记录，读取 `PYREPO_EXPERIMENT_DIR`，不在线执行代码） |
 | 任务编排（F08） | 本地 SQLite 任务队列（`pipeline_worker`，租约/心跳/恢复）、11 阶段 `ANALYZE`、`EXPORT` / `HISTORY`、交付包 `verify_bundle --recompute` |
 | 工程发布（F09/F14） | 演示配置隔离、一键安装/启动/停止、发布白名单审计、确定性打包、独立解包验收 R01–R10 |
-| 双仓比较研究（F10） | 离线脚本 `scripts/compare_study.py`：读取 ≥2 仓 F06 历史产物，输出月度趋势、每提交文本 churn、生产热点集中度（前 10 生产路径触达 ÷ 全部生产触达）、严格 Bug 落地密度（每百次第一父落地提交，与关键词回退分列；与“严格 Bug Issue 关联覆盖率”区分）；窗口/协议/完整性不一致直接拒绝；RC.2 完成 encode/httpx 与 psf/requests 统一窗口真实对比 |
+| 双仓比较研究（F10） | 离线脚本 `scripts/compare_study.py`：读取 ≥2 仓 F06 历史产物，输出月度趋势、每提交文本 churn、生产热点集中度（Top10 触达 ÷ 全部生产触达；路径 ≤10 时 Top10 饱和为 1.0，不可跨仓直接比较）与补充 Top3 份额、严格 Bug 落地密度（每百次第一父落地提交，与关键词回退分列；与“严格 Bug Issue 关联覆盖率”区分）；窗口/协议/完整性不一致直接拒绝；RC.2 完成 encode/httpx 与 psf/requests 统一窗口真实对比 |
 | 教学实验与动态分析（F11，可选） | 默认关闭、仅本地 CLI、独立依赖 `requirements-lab.txt`：`tools/experiments/runner.py`（3 条自有性质 × 3 种子 × 300 例/60 秒预算，最小反例与重放；RC.2 补属性依据与一键重放复核 `replay.py`）、`trace_summary.py`（分支覆盖 + 限定函数追踪 + 修复前后执行路径对照，零分母记 null）、`upstream_check.py`（离线纯数学校验 + 公开回归片段复现）、`joint_view.py`（静态×动态联合展示）；教学预设缺陷不计为真实 Bug |
 | 静态案例（F12） | `manage.py case_export`：从本地只读 Git 对象与 F04/F03 产物导出 `F12-cases-1` 案例（最大嵌套深度、控制结构变化、Halstead Volume/Difficulty/Effort、文件级 Maintainability Index、函数配对歧义不任选、缺失标 null 不补零、受限 Diff ≤400 行）；锚点三值分离校验（actual/expected/resolved）且缺仓库名不默认归属；发布快照前校验仓库/锚点/窗口/运行来源/origin/schema/状态，可发布为快照 `cases` 可选区块（迁移 0012） |
 

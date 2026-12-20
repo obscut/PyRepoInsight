@@ -6,8 +6,9 @@ touches.csv / months.csv / hotspots.csv），可选 F05 研究摘要 summary.jso
 输出（--output 目录）：
 - experiment.json    实验元数据：窗口、锚点、协议与摘要、标签字典、样本单位与
                       排除规则、输入文件 SHA-256、依赖版本、运行命令、状态、摘要、限制；
-- comparison.csv     每仓一行：F06 历史指标、每提交文本 churn、生产热点集中度、
-                      严格 Bug 落地密度（每百次第一父落地提交）与关键词回退诊断（严格与关键词口径分列）；
+- comparison.csv     每仓一行：F06 历史指标、每提交文本 churn、生产热点集中度（Top10）
+                      与补充的 Top3 份额、严格 Bug 落地密度（每百次第一父落地提交）
+                      与关键词回退诊断（严格与关键词口径分列）；
 - months.csv         每仓 × 窗口内自然月：提交数、触达数、文本 churn；
 - hotspots.csv       每仓生产/全路径触达排行，标注是否进入生产前十分子；
 - observations.json  ≥3 条由计算结果生成并可与 CSV 对账的描述性观察。
@@ -19,8 +20,12 @@ INCOMPATIBLE_PROTOCOL / DUPLICATE_REPOSITORY / MIXED_SOURCE / ILLEGAL_COUNT。
 口径（docs/F10-F14-enhancement-plan.md §A 与 docs/F06-development.md §2）：
 - 窗口精确到秒（UTC 半开 [start, end)）；协议摘要按规范化 JSON 取 SHA-256；
 - 每提交文本 churn = 窗口文本 churn / 窗口第一父去重提交数；分母为 0 输出空；
-- 生产热点集中度 = 前十个生产路径触达次数之和 / 全部生产路径触达次数；路径不足
-  十个标注实际路径数；分母为 0 输出空；
+- 生产热点集中度（Top10）= 前十个生产路径触达次数之和 / 全部生产路径触达次数；
+  路径不足十个标注实际路径数；分母为 0 输出空。**Top10 对生产路径 ≤10 的仓库会
+  饱和为 1.0，不可据此跨仓直接比较集中度**；
+- 补充 Top3 份额 = 前三个生产路径触达次数之和 / 全部生产路径触达次数（分母同为
+  全部生产触达）；路径不足 3 个或触达样本偏小时在 `production_top3_note` 标注，
+  仅作描述、不作排名；
 - 严格 Bug 落地密度（每百次第一父落地提交）复用 F06 bugs_per_100_landings 的分子/分母/值；关键词回退仅进
   诊断块，绝不与主指标合并；
 - 跨仓只并排列示，不做函数合并推断，不凭活跃度推断项目质量，不排名。
@@ -64,6 +69,10 @@ REQUIRED_FILES = (
     "history.json", "commits.csv", "touches.csv", "months.csv", "hotspots.csv",
 )
 HOTSPOT_TOP_N = 10
+TOP3_N = 3
+# 描述性小样本阈值（生产触达次数）：仅用于在 Top3 备注中标注样本偏小，
+# 不是排名闸门，也不改变既有 Top10 集中度口径。
+SMALL_PRODUCTION_TOUCHES = 20
 
 EXIT_CODES = {
     "INVALID_PARAM": 2,
@@ -88,6 +97,9 @@ COMPARISON_COLUMNS = [
     "bug_strict_available", "bug_strict_reason",
     "bug_keyword_value", "bug_keyword_numerator", "bug_keyword_denominator",
     "bug_keyword_available", "bug_keyword_reason",
+    # 补充字段（向后兼容：追加在既有列之后，既有列名与顺序不变）
+    "production_top3_touches", "production_top3_concentration",
+    "production_path_count_lt_three", "production_top3_note",
 ]
 
 MONTH_COLUMNS = [
@@ -298,6 +310,24 @@ def _load_repo(label: str, history_dir: Path, summary: dict) -> dict:
         for r in top10)
     concentration = round(top10_touches / all_touches, 4) if all_touches else ""
 
+    # ---- 补充 Top3 份额（分母同为全部生产触达）----
+    top3 = prod_sorted[:TOP3_N]
+    top3_touches = sum(
+        _int_cell(r.get("commit_count"), "hotspots.commit_count", repo) or 0
+        for r in top3)
+    top3_concentration = (round(top3_touches / all_touches, 4)
+                          if all_touches else "")
+    lt_three = len(prod_rows) < TOP3_N
+    small_sample = all_touches < SMALL_PRODUCTION_TOUCHES
+    top3_notes: list[str] = []
+    if lt_three:
+        top3_notes.append(
+            "生产路径不足 3 个，Top3 份额按实际路径计算，不作跨仓集中度比较")
+    if small_sample:
+        top3_notes.append(
+            "生产触达样本偏小，Top3 份额仅供参考")
+    top3_note = "；".join(top3_notes)
+
     # ---- 严格 Bug 落地密度（复用 F06 分子/分母/值）----
     metrics = history.get("metrics") or {}
     bug_block = metrics.get("bugs_per_100_landings") or {}
@@ -347,6 +377,10 @@ def _load_repo(label: str, history_dir: Path, summary: dict) -> dict:
             "production_top10_touches": top10_touches,
             "production_all_touches": all_touches,
             "production_hotspot_concentration": concentration,
+            "production_top3_touches": top3_touches,
+            "production_top3_concentration": top3_concentration,
+            "production_path_count_lt_three": "yes" if lt_three else "no",
+            "production_top3_note": top3_note,
             "bug_strict_value": bug_block.get("value"),
             "bug_strict_numerator": bug_block.get("numerator"),
             "bug_strict_denominator": bug_block.get("denominator"),
@@ -449,7 +483,30 @@ def _build_observations(rows: list[dict]) -> list[dict]:
             "denominator": denom,
             "limitations": (
                 "热点只表示修改频率；跨仓路径结构与目录划分不同，集中度不做排名；"
-                "分母为 0 时集中度为空。"),
+                "分母为 0 时集中度为空；Top10 对生产路径 ≤10 的仓库会饱和为 1.0，"
+                "不可据此跨仓直接比较集中度，补充份额见 Top3 观察。"),
+        })
+
+        top3 = row["production_top3_touches"]
+        top3_conc = row["production_top3_concentration"]
+        top3_note = row["production_top3_note"]
+        observations.append({
+            "id": next_id(),
+            "statement": (
+                f"仓库 {repo} 生产 Top3 路径触达 {top3} 次，占全部生产触达 "
+                f"{denom} 次，Top3 份额 {top3_conc}。{top3_note}").strip(),
+            "evidence": {
+                "file": "comparison.csv", "repo": repo,
+                "fields": ["production_top3_touches",
+                           "production_top3_concentration",
+                           "production_all_touches"],
+            },
+            "unit": "share of production path touches (top 3)",
+            "numerator": top3,
+            "denominator": denom,
+            "limitations": (
+                "Top3 为 Top10 饱和后的补充份额，分母为全部生产触达；"
+                "生产路径不足 3 个或触达样本偏小时仅作描述，不跨仓排名。"),
         })
 
         strict_avail = row["bug_strict_available"] == "yes"
@@ -646,7 +703,8 @@ def run(args: argparse.Namespace) -> dict:
         },
         "limitations": [
             "本研究为描述性并排比较，样本量与窗口有限，不推断项目质量或缺陷概率。",
-            "各仓目录结构、标签口径与语言分布不同，热点集中度不可直接排名。",
+            "各仓目录结构、标签口径与语言分布不同，热点集中度不可直接排名；"
+            "Top10 对生产路径 ≤10 的仓库会饱和为 1.0，跨仓比较请参考补充 Top3 份额。",
             "真实第二仓未完成采集时，对应结论记 NOT_RUN/BLOCKED，不以夹具冒充。",
         ],
     }
