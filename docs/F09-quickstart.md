@@ -1,6 +1,6 @@
 # F09 快速使用手册（安装 · 启动 · 离线体验 · 排障）
 
-适用对象：只拿到源码包 `PyRepoInsight-v3.0.0-rc.2-source.zip` 的使用者。
+适用对象：只拿到源码包 `PyRepoInsight-v3.0.0-source.zip` 的使用者。
 目标：在**没有开发库、没有 GitHub Token、没有外网**的情况下，独立完成安装、启动、
 浏览五套离线样例、双仓比较、提交数据导出并离线复算。
 
@@ -160,7 +160,7 @@ $env:GITHUB_TOKEN = "<只读令牌>"     # 只读令牌；不要写入代码、�
 
 注意：
 
-- 真实联网全链路已在发布验收中实测通过（`v3.0.0-rc.2` 的 L01）：在独立于开发库/演示库的隔离库中，由独立 worker 与 Web 进程
+- 真实联网全链路已在发布验收中实测通过（`v3.0.0` 的 L01）：在独立于开发库/演示库的隔离库中，由独立 worker 与 Web 进程
   完成 Web 提交 `ANALYZE`（`pallets/markupsafe`，2024-01-01～2024-04-01）→ 11 个阶段 → 快照浏览 → Web 提交 `EXPORT` →
   下载交付包 → `verify_bundle --recompute` 退出 0（发布验收 R01–R10 与 L01 全部 PASS）。
 - F09 的 R01–R10 离线验收仍在无 Token、无外网的演示模式完成；默认运行 `smoke_release.py` 不联网，L01 记 `NOT_RUN`。

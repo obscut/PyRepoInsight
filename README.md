@@ -8,7 +8,7 @@ PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提
 
 > 当前离线样例为**脱敏合成夹具（FIXTURE）**，不代表真实仓库统计结论；真实采集需要自备 GitHub Token 并联网。
 >
-> 当前发布版本：**`v3.0.0-rc.2`**。源码包、`SHA256SUMS` 与对外脱敏验收记录（`release-checks.sanitized.json`）位于 `dist/v3.0.0-rc.2/`。
+> 当前发布版本：**`v3.0.0`**。源码包、`SHA256SUMS` 与对外脱敏验收记录（`release-checks.sanitized.json`）位于 `dist/v3.0.0/`（亦见 GitHub Release `v3.0.0`）。
 
 ## 项目功能
 
@@ -139,7 +139,7 @@ Django check → 迁移演示库到 0011 → 登记五套离线样例 → 验证
   ```
 
   窗口筛选在本地执行，列表仍需翻页；只读访问，禁止把凭证写入代码、命令历史或日志。
-- **真实联网全链路已在隔离环境实测通过**（`v3.0.0-rc.2` 的 L01）：
+- **真实联网全链路已在隔离环境实测通过**（`v3.0.0` 的 L01）：
   在独立库与独立 worker/Web 进程中，从 Web 提交 `ANALYZE`（`pallets/markupsafe`，2024-01-01～2024-04-01 窗口）→ 真实 GitHub API
   与 git 仓库完成 11 个阶段 → 快照在 Web 可见 → Web 提交 `EXPORT` → 下载交付包 → `verify_bundle --recompute` 退出 0。
   默认 `smoke_release.py` 不联网，L01 仍记 `NOT_RUN`；需用自有只读令牌并显式加 `--live` 才会重新执行。
