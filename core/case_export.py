@@ -51,6 +51,23 @@ MISSING_NO_PAIR = "NO_FUNCTION_PAIR"
 MISSING_ANCHOR = "REPO_ANCHOR_MISMATCH"
 MISSING_EXCLUDED = "SOURCE_EXCLUDED_PRODUCTION"
 
+ANCHOR_SHA_RE = re.compile(r"[0-9a-f]{40}")
+ANCHOR_STATUSES = (
+    "OK", "ANCHOR_MISSING", "ANCHOR_INVALID",
+    "EXPECTED_ANCHOR_INVALID", "EXPECTED_ANCHOR_UNRESOLVABLE",
+    "ANCHOR_MISMATCH", "ANCHOR_UNVERIFIABLE",
+)
+
+
+class AnchorValidationError(ValueError):
+    """锚点/仓库元数据校验失败：code 与结构化 report 可被命令层记录。"""
+
+    def __init__(self, code: str, message: str,
+                 report: Optional[dict] = None):
+        super().__init__(message)
+        self.code = code
+        self.report = report
+
 # 主案例标签（PR 号 → 标签）；其余按 F03 分类归 feature。
 LABEL_BY_PR = {758: "main", 721: "small", 1032: "feature", 793: "p2-counter",
                814: "feature"}
@@ -78,12 +95,59 @@ def _git(git_path: str, args: List[str], binary: bool = False,
     return (out.stdout if binary else out.stdout.decode("utf-8", errors="replace")), ""
 
 
+def evaluate_anchor(git_path: str, actual: str,
+                     expected: Optional[str] = None) -> dict:
+    """三值分离校验：actual（冻结事实锚点）/ expected（--expect-anchor 参数）/
+    resolved（在本地 Git 对象中 rev-parse 解析出的提交 SHA）。
+
+    期望值绝不覆盖事实值；任一环节不通过均给出明确 status 与 reason。
+    """
+    report: dict = {
+        "actual": (actual or "").strip(),
+        "expected": (expected or "").strip() or None,
+        "resolved": None,
+        "status": "OK",
+        "reason": "",
+    }
+
+    def _fail(status: str, reason: str) -> dict:
+        report["status"] = status
+        report["reason"] = reason
+        return report
+
+    if not report["actual"]:
+        return _fail("ANCHOR_MISSING",
+                     "冻结 F04 产物 summary.json 缺少 git_anchor_sha")
+    if not ANCHOR_SHA_RE.fullmatch(report["actual"].lower()):
+        return _fail("ANCHOR_INVALID", "事实锚点不是 40 位小写十六进制 SHA")
+
+    if report["expected"]:
+        expected_value = report["expected"]
+        if not ANCHOR_SHA_RE.fullmatch(expected_value.lower()):
+            return _fail("EXPECTED_ANCHOR_INVALID",
+                         "--expect-anchor 不是 40 位十六进制 SHA")
+        out, err = _git(git_path, ["rev-parse", "--verify",
+                                   f"{expected_value}^{{commit}}"])
+        if out is None:
+            return _fail("EXPECTED_ANCHOR_UNRESOLVABLE",
+                         f"期望锚点在本地 Git 对象中不存在或非提交：{err}")
+        if expected_value.lower() != report["actual"].lower():
+            return _fail("ANCHOR_MISMATCH",
+                         f"期望锚点 {expected_value[:12]} 与事实锚点 "
+                         f"{report['actual'][:12]} 不一致")
+
+    out, err = _git(git_path, ["rev-parse", "--verify",
+                               f"{report['actual']}^{{commit}}"])
+    if out is None:
+        return _fail("ANCHOR_UNVERIFIABLE",
+                     f"事实锚点无法在本地 Git 对象解析：{err}")
+    report["resolved"] = out.strip()
+    return report
+
+
 def verify_anchor(git_path: str, anchor_sha: str) -> bool:
-    """锚点 SHA 可 rev-parse 为提交对象即视为一致。"""
-    if not anchor_sha:
-        return False
-    out, _ = _git(git_path, ["rev-parse", "--verify", f"{anchor_sha}^{{commit}}"])
-    return out is not None and bool(out.strip())
+    """锚点 SHA 可 rev-parse 为提交对象即视为一致（向后兼容封装）。"""
+    return evaluate_anchor(git_path, anchor_sha)["status"] == "OK"
 
 
 def read_blob(git_path: str, sha: str, path: str) -> Optional[bytes]:
@@ -485,10 +549,9 @@ def _evidence(case: CaseInput, repo: str) -> dict:
 
 
 def build_case(git_path: str, case: CaseInput, repo: str,
-               anchor_sha: str, expect_anchor: Optional[str]) -> dict:
-    anchor_ok = verify_anchor(git_path, anchor_sha) if anchor_sha else False
-    anchor_mismatch = expect_anchor is not None and expect_anchor != anchor_sha
-    if not anchor_ok or anchor_mismatch:
+               anchor_report: dict) -> dict:
+    anchor_ok = anchor_report["status"] == "OK"
+    if not anchor_ok:
         # 锚点不一致：只保留元数据，不输出真实度量值。
         return {
             "case_id": CASE_ID_OVERRIDE.get(case.pr, str(case.pr)),
@@ -557,6 +620,17 @@ def build_document(changes_dir: Path, trace_dir: Optional[Path],
         wanted = set(cases)
         case_inputs = [c for c in case_inputs if c.pr in wanted]
 
+    repo = (repo or "").strip()
+    if not repo:
+        raise AnchorValidationError(
+            "REPOSITORY_MISSING",
+            "冻结产物缺少 repository 元数据；禁止默认归属 encode/httpx")
+
+    anchor_report = evaluate_anchor(git_path, anchor_sha, expect_anchor)
+    if anchor_report["status"] != "OK":
+        raise AnchorValidationError(
+            anchor_report["status"], anchor_report["reason"], anchor_report)
+
     f03 = meta.get("trace_run")
     collection = meta.get("collection_run")
     doc = {
@@ -564,17 +638,18 @@ def build_document(changes_dir: Path, trace_dir: Optional[Path],
         "rule_version": RULE_VERSION,
         "repo": repo,
         "origin": origin,
-        "anchor_sha": anchor_sha,
+        "anchor_sha": anchor_report["actual"],
+        "anchor": anchor_report,
         "window": window or {"start": "2020-01-01T00:00:00Z",
                              "end": "2020-07-01T00:00:00Z"},
         "generated_from": generated_from or {
             "snapshot_id": None,
-            "change_run": None,
+            "change_run": meta.get("change_run"),
             "trace_run": f03,
             "collection_run": collection,
         },
         "notes": ["默认只导出指标与行号；diff 片段为本地按需读取，公开前核对许可。"],
-        "cases": [build_case(git_path, c, repo, anchor_sha, expect_anchor)
+        "cases": [build_case(git_path, c, repo, anchor_report)
                   for c in case_inputs],
     }
     validate_case_document(doc)
@@ -605,9 +680,22 @@ def validate_case_document(doc: dict) -> None:
         _fail(f"非法 rule_version：{doc.get('rule_version')!r}", errors)
     if doc.get("origin") not in ("REAL", "FIXTURE"):
         _fail(f"非法 origin：{doc.get('origin')!r}", errors)
+    if not str(doc.get("repo") or "").strip():
+        _fail("repo 缺失：冻结产物必须提供 repository", errors)
     anchor = doc.get("anchor_sha") or ""
     if anchor and not re.fullmatch(r"[0-9a-f]{40}", anchor):
         _fail("anchor_sha 必须为 40 位小写十六进制", errors)
+    anchor_block = doc.get("anchor")
+    if anchor_block is not None:
+        if not isinstance(anchor_block, dict):
+            _fail("anchor 必须为对象", errors)
+        else:
+            if anchor_block.get("status") not in ANCHOR_STATUSES:
+                _fail(f"anchor.status 非法：{anchor_block.get('status')!r}",
+                      errors)
+            for key in ("actual", "expected", "resolved", "reason"):
+                if key not in anchor_block:
+                    _fail(f"anchor 缺少 {key} 字段", errors)
 
     seen_ids = set()
     cases = doc.get("cases")

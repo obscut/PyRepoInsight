@@ -9,7 +9,17 @@
 validate_case_document 自检 → 落盘 cases.json / experiment.json / replay.txt。
 
 约束：离线；不回写历史结果；不写根 DB（--publish-snapshot 除外，仅走
-storage.publish_section 追加新区块版本）；发布区块未就绪时记录跳过，不阻断主交付。
+storage.publish_section 追加新区块版本）。
+
+P0-01（锚点一致性）：actual（冻结事实锚点）/ expected（命令参数）/
+resolved（本地 Git 解析结果）三值分离校验，期望值不得覆盖事实值；repo
+只能来自冻结产物元数据，缺失即失败，不再默认 encode/httpx。
+
+P0-02（发布守卫）：显式 --publish-snapshot 发布前，对照目标快照校验
+repository / git_anchor_sha / window / collection_run / trace_run /
+change_run / origin / schema / 暂存状态与重复发布；任一不通过则命令以
+CommandError 非零退出，并在 experiment.json 的 publish 字段记录原因。
+未请求发布时保持原行为（记录跳过，不阻断主交付）。
 """
 from __future__ import annotations
 
@@ -17,11 +27,20 @@ import json
 import platform
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
-from core.case_export import build_document, validate_case_document
+from analysis.models import AnalysisSnapshot, Artifact
+from analysis.services import contracts as C
+from analysis.services import gateway as gateway_mod
+from analysis.services import storage
+from core.case_export import (
+    AnchorValidationError,
+    build_document,
+    evaluate_anchor,
+    validate_case_document,
+)
 
 
 class Command(BaseCommand):
@@ -38,9 +57,9 @@ class Command(BaseCommand):
                             help="逗号分隔的 PR/Issue 编号；留空导出全部 PR")
         parser.add_argument("--output", required=True, help="输出目录")
         parser.add_argument("--expect-anchor", default="",
-                            help="期望锚点 SHA；与产物不一致记 REPO_ANCHOR_MISMATCH")
+                            help="期望锚点 SHA；与产物事实锚点不一致即拒绝")
         parser.add_argument("--publish-snapshot", default="",
-                            help="可选快照 UUID；发布 cases 区块（F14 契约就绪后可用）")
+                            help="可选快照 UUID；发布 cases 区块（须通过发布守卫校验）")
         parser.add_argument("--origin", default="REAL",
                             choices=["REAL", "FIXTURE"], help="产物来源标记")
 
@@ -50,8 +69,8 @@ class Command(BaseCommand):
         repo_dir = options["repo_dir"]
         out_dir = Path(options["output"])
         out_dir.mkdir(parents=True, exist_ok=True)
-        expect_anchor = options["expect_anchor"]
-        publish_snapshot = options["publish_snapshot"]
+        expect_anchor = (options["expect_anchor"] or "").strip() or None
+        publish_snapshot = (options["publish_snapshot"] or "").strip() or None
         origin = options["origin"]
         cases_raw = options["cases"]
         output_arg = options["output"]
@@ -64,29 +83,50 @@ class Command(BaseCommand):
         meta: dict = {}
         if summary_path.is_file():
             meta = json.loads(summary_path.read_text(encoding="utf-8"))
-        anchor = expect_anchor or meta.get("git_anchor_sha") or ""
-        repo = meta.get("repository") or "encode/httpx"
+        repo = (meta.get("repository") or "").strip()
+        actual_anchor = (meta.get("git_anchor_sha") or "").strip()
 
         generated_from = {
             "snapshot_id": None,
-            "change_run": None,
+            "change_run": meta.get("change_run"),
             "trace_run": meta.get("trace_run"),
             "collection_run": meta.get("collection_run"),
         }
 
-        doc = build_document(
-            changes_dir=changes_dir, trace_dir=trace_dir, git_path=repo_dir,
-            repo=repo, anchor_sha=anchor, cases=cases, origin=origin,
-            expect_anchor=expect_anchor or None,
-            generated_from=generated_from)
+        # P0-01：repo 只能来自冻结产物元数据，缺失即失败，不做默认归属。
+        if not repo:
+            self._fail_export(
+                out_dir, None, None,
+                "REPOSITORY_MISSING",
+                "冻结 F04 产物缺少 repository 元数据；禁止默认归属 encode/httpx",
+                meta, repo_dir, changes_dir, trace_dir, cases_raw, output_arg)
+
+        anchor_report = evaluate_anchor(repo_dir, actual_anchor, expect_anchor)
+        if anchor_report["status"] != "OK":
+            self._fail_export(
+                out_dir, None, anchor_report,
+                anchor_report["status"], anchor_report["reason"],
+                meta, repo_dir, changes_dir, trace_dir, cases_raw, output_arg)
+
+        try:
+            doc = build_document(
+                changes_dir=changes_dir, trace_dir=trace_dir, git_path=repo_dir,
+                repo=repo, anchor_sha=actual_anchor, cases=cases, origin=origin,
+                expect_anchor=expect_anchor, generated_from=generated_from)
+        except AnchorValidationError as exc:
+            self._fail_export(
+                out_dir, None, exc.report, exc.code, str(exc),
+                meta, repo_dir, changes_dir, trace_dir, cases_raw, output_arg)
+
         validate_case_document(doc)
 
         cases_path = out_dir / "cases.json"
         cases_path.write_text(
             json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
 
-        experiment = self._experiment(doc, meta, repo_dir, changes_dir,
-                                     trace_dir, anchor, cases_raw, output_arg)
+        experiment = self._experiment(
+            doc, meta, repo_dir, changes_dir, trace_dir, anchor_report,
+            cases_raw, output_arg, repo)
         (out_dir / "experiment.json").write_text(
             json.dumps(experiment, ensure_ascii=False, indent=2),
             encoding="utf-8")
@@ -96,51 +136,96 @@ class Command(BaseCommand):
                          str(trace_dir) if trace_dir else None),
             encoding="utf-8")
 
-        published = self._publish(publish_snapshot, out_dir, doc)
-        experiment["publish"] = {"attempted": bool(publish_snapshot),
-                                "published": published,
-                                "section": "cases" if published else None,
-                                "note": "" if published else
-                                "cases 区块契约未就绪或发布失败，已跳过（不阻断主交付）。"}
+        published, pub_code, pub_msg = self._publish(publish_snapshot, out_dir, doc)
+        experiment["publish"] = {
+            "attempted": bool(publish_snapshot),
+            "published": published,
+            "section": "cases" if published else None,
+            "reason": pub_code,
+            "note": pub_msg if published else
+            "cases 区块未通过发布守卫校验，已拒绝发布。",
+        }
         (out_dir / "experiment.json").write_text(
             json.dumps(experiment, ensure_ascii=False, indent=2),
             encoding="utf-8")
 
+        if publish_snapshot and not published:
+            raise CommandError(
+                f"cases 区块发布失败：{pub_code}: {pub_msg}")
+
         self.stdout.write(
             f"cases: {len(doc['cases'])} -> {cases_path}")
         self.stdout.write(
-            f"anchor={anchor[:12]} origin={doc['origin']} "
+            f"anchor={anchor_report['actual'][:12]} origin={doc['origin']} "
             f"publish={published}")
         return None
 
-    def _experiment(self, doc: dict, meta: dict, repo_dir: str,
+    # ------------------------------------------------------------------ #
+    # 失败记录
+    # ------------------------------------------------------------------ #
+    def _fail_export(self, out_dir: Path, doc: Optional[dict],
+                     anchor_report: Optional[dict], reason_code: str,
+                     reason: str, meta: dict, repo_dir: str,
                      changes_dir: Path, trace_dir: Optional[Path],
-                     anchor: str, cases_raw: str, output_arg: str) -> dict:
+                     cases_raw: str, output_arg: str) -> None:
+        """记录失败实验产物后以 CommandError 非零退出（不产出可冒充真实数据的 REAL 文档）。"""
+        experiment = self._experiment(
+            doc, meta, repo_dir, changes_dir, trace_dir, anchor_report,
+            cases_raw, output_arg,
+            (doc or {}).get("repo") or "")
+        experiment["status"] = "FAILURE"
+        experiment["failure"] = {"code": reason_code, "reason": reason}
+        experiment["publish"] = {
+            "attempted": False,
+            "published": False,
+            "section": None,
+            "reason": reason_code,
+            "note": reason,
+        }
+        (out_dir / "experiment.json").write_text(
+            json.dumps(experiment, ensure_ascii=False, indent=2),
+            encoding="utf-8")
+        raise CommandError(f"{reason_code}: {reason}")
+
+    def _experiment(self, doc: Optional[dict], meta: dict, repo_dir: str,
+                    changes_dir: Path, trace_dir: Optional[Path],
+                    anchor_report: Optional[dict], cases_raw: str,
+                    output_arg: str, repo: str) -> dict:
         import radon
-        missing = sorted({m for c in doc["cases"] for m in c["summary"]["missing"]})
+        missing: List[str] = []
+        total_files = 0
+        production_churn = 0
+        if doc is not None:
+            missing = sorted({m for c in doc["cases"] for m in c["summary"]["missing"]})
+            total_files = sum(c["summary"]["files_total"] for c in doc["cases"])
+            production_churn = sum(
+                c["summary"]["production_churn"] for c in doc["cases"])
+        anchor_info = anchor_report or {
+            "actual": "", "expected": None, "resolved": None,
+            "status": "ANCHOR_MISSING", "reason": "",
+        }
         return {
             "experiment_id": "F12-cases",
             "schema": "F12-experiment-1",
             "data_source": {
-                "repository": doc["repo"],
+                "repository": repo,
                 "changes_dir": str(changes_dir),
                 "trace_dir": str(trace_dir) if trace_dir else None,
                 "repo_dir": repo_dir,
-                "anchor_sha": anchor,
+                "anchor": anchor_info,
             },
             "tool_versions": {
                 "python": platform.python_version(),
                 "radon": radon.__version__,
                 "django": self._django_version(),
             },
-            "rule_version": doc["rule_version"],
+            "rule_version": (doc or {}).get("rule_version"),
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "status": "SUCCESS" if not missing else "PARTIAL",
             "summary": {
-                "cases_total": len(doc["cases"]),
-                "files_total": sum(c["summary"]["files_total"] for c in doc["cases"]),
-                "production_churn": sum(
-                    c["summary"]["production_churn"] for c in doc["cases"]),
+                "cases_total": len(doc["cases"]) if doc is not None else 0,
+                "files_total": total_files,
+                "production_churn": production_churn,
                 "missing": missing,
             },
             "command": [
@@ -199,19 +284,119 @@ class Command(BaseCommand):
             lines.append("")
         return "\n".join(lines)
 
-    def _publish(self, snapshot_id: str, out_dir: Path, doc: dict) -> bool:
+    # ------------------------------------------------------------------ #
+    # P0-02：发布守卫
+    # ------------------------------------------------------------------ #
+    def _publish(self, snapshot_id: Optional[str], out_dir: Path,
+                 doc: dict) -> Tuple[bool, str, str]:
+        """发布 cases 区块；返回 (published, reason_code, reason_message)。"""
         if not snapshot_id:
-            return False
+            return False, "", "未请求发布 cases 区块"
         try:
-            from analysis.services import storage
+            snapshot = AnalysisSnapshot.objects.get(pk=snapshot_id)
+        except (AnalysisSnapshot.DoesNotExist, ValueError, TypeError):
+            return False, "NOT_FOUND", "目标快照不存在"
+
+        issues = validate_publish_target(snapshot, doc)
+        if issues:
+            code, message = issues[0]
+            self.stderr.write(f"发布 cases 区块拒绝：{code}: {message}")
+            return False, code, message
+
+        try:
             specs = [{
                 "name": "cases.json", "kind": "cases_summary",
-                "schema": "F12-cases-1", "content_type": "application/json",
+                "schema": C.CASES_SCHEMA, "content_type": "application/json",
             }]
-            revision = storage.next_revision(snapshot_id, "cases")
-            storage.publish_section(snapshot_id, "cases", revision, str(out_dir),
-                                   specs)
-            return True
-        except Exception as exc:  # 区块未就绪/快照不存在等：记录并跳过
-            self.stderr.write(f"发布 cases 区块跳过：{type(exc).__name__}: {exc}")
-            return False
+            revision = storage.next_revision(snapshot.id, "cases")
+            storage.publish_section(snapshot.id, "cases", revision, str(out_dir),
+                                    specs)
+            return True, "", "cases 区块发布成功"
+        except storage.ArtifactConflictError as exc:
+            return False, "DUPLICATE_SECTION", exc.message
+        except storage.StorageError as exc:
+            return False, exc.code, exc.message
+
+
+def validate_publish_target(snapshot, doc: dict) -> List[Tuple[str, str]]:
+    """发布前一致性守卫：对照目标快照校验文档身份、来源、窗口、运行追溯与状态。
+
+    返回 (code, message) 列表；空列表表示通过。校验项与 F12-F13 契约 §2 对齐。
+    """
+    issues: List[Tuple[str, str]] = []
+
+    # schema 必须为受支持的契约版本
+    if doc.get("schema") != C.CASES_SCHEMA:
+        issues.append(("INVALID_SCHEMA",
+                       f"cases.json schema 必须为 {C.CASES_SCHEMA}，"
+                       f"实际 {doc.get('schema')!r}"))
+
+    # origin：FIXTURE 合成夹具不得冒充真实数据发布；仅 REAL 可对 REAL 快照发布
+    if doc.get("origin") != "REAL":
+        issues.append(("INVALID_ORIGIN",
+                       "仅允许 REAL 真实数据发布；FIXTURE 合成夹具不得发布"))
+    elif snapshot.source != "REAL":
+        issues.append(("ORIGIN_MISMATCH",
+                       f"快照来源 {snapshot.source} 与文档 origin REAL 不一致"))
+
+    # 仓库身份
+    try:
+        doc_repo = C.normalize_repo_slug(doc.get("repo") or "")
+    except ValueError as exc:
+        issues.append(("INVALID_REPOSITORY", str(exc)))
+    else:
+        if doc_repo != snapshot.repository:
+            issues.append(("REPOSITORY_MISMATCH",
+                           f"cases.json 仓库 {doc_repo} 与快照仓库 "
+                           f"{snapshot.repository} 不一致"))
+
+    # 锚点
+    doc_anchor = (doc.get("anchor_sha") or "").lower()
+    snap_anchor = (snapshot.git_anchor_sha or "").lower()
+    if doc_anchor != snap_anchor:
+        issues.append(("ANCHOR_MISMATCH",
+                       f"cases.json 锚点 {doc_anchor[:12]} 与快照锚点 "
+                       f"{snap_anchor[:12]} 不一致"))
+
+    # 窗口
+    doc_window = doc.get("window") or {}
+    try:
+        doc_start = C.parse_utc(doc_window.get("start"), field="window.start")
+        doc_end = C.parse_utc(doc_window.get("end"), field="window.end")
+    except C.GatewayError as exc:
+        issues.append(("INVALID_WINDOW", str(exc)))
+    else:
+        snap_start = snapshot.window_start.astimezone(timezone.utc)
+        snap_end = snapshot.window_end.astimezone(timezone.utc)
+        if doc_start != snap_start or doc_end != snap_end:
+            issues.append(("WINDOW_MISMATCH",
+                           "cases.json 窗口与快照采集窗口不一致"))
+
+    # 冻结来源运行追溯：缺失或错配一律拒绝
+    gf = doc.get("generated_from") or {}
+    for label, doc_key, snap_attr in (
+        ("collection_run", "collection_run", "collection_run_id"),
+        ("trace_run", "trace_run", "trace_run_id"),
+        ("change_run", "change_run", "change_run_id"),
+    ):
+        doc_val = gf.get(doc_key)
+        snap_val = getattr(snapshot, snap_attr)
+        if doc_val is None:
+            issues.append(("RUN_MISSING",
+                           f"案例文档缺少 {label}，无法追溯冻结来源"))
+        elif doc_val != snap_val:
+            issues.append(("RUN_MISMATCH",
+                           f"{label} 文档值 {doc_val} 与快照值 {snap_val} 不一致"))
+
+    # 快照暂存状态：暂存且无发布回执不可发布
+    if gateway_mod._is_provisional(snapshot):
+        issues.append(("SNAPSHOT_PROVISIONAL",
+                       "快照暂存中（无发布回执），不可发布 cases 区块"))
+
+    # 重复发布：同一快照只允许一个 cases 区块版本
+    if Artifact.objects.filter(snapshot=snapshot,
+                               kind="cases_summary").exists():
+        issues.append(("DUPLICATE_SECTION",
+                       "该快照已存在 cases 区块产物，禁止重复发布"))
+
+    return issues
