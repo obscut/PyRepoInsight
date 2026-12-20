@@ -528,6 +528,10 @@ def _validate_change_summary(summary: dict, trace_summary: dict, expected: dict,
     if not str(summary.get("schema") or "").startswith("F04-summary-"):
         _fail("INVALID_CHANGE_SUMMARY", "F04 summary schema 不符合 F04-summary-*",
               field="changes")
+    if summary.get("change_run") not in (None, expected.get("change_run")):
+        _fail("CHANGE_RUN_MISMATCH",
+              f"F04 summary change_run={summary.get('change_run')} 与所选 "
+              f"change_run={expected.get('change_run')} 不一致", field="changes")
     if summary.get("trace_run") != expected.get("trace_run"):
         _fail("TRACE_RUN_MISMATCH", "F04 summary trace_run 与快照不一致", field="changes")
     if summary.get("collection_run") != expected.get("collection_run"):

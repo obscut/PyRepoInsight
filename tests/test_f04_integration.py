@@ -206,7 +206,10 @@ def test_full_chain_types_and_metrics(tmp_path):
 
     summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
     assert summary["schema"] == SUMMARY_SCHEMA
+    assert summary["change_run"] == change_run.pk
     assert summary["trace_run"] == trace.pk
+    assert summary["collection_run"] == trace.collection_run_id
+    assert summary["window_start"] is None and summary["window_end"] is None
     assert summary["rule_version"] == "F04/1.1"
     assert summary["counts"]["changesets"] == 1
     assert summary["counts"]["binary_files"] == 1

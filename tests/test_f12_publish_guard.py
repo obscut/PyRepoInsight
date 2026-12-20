@@ -224,7 +224,8 @@ def test_publish_rejection_fails_command_and_records(tmp_path, snapshot_dir, db)
     changes_dir = tmp_path / "f04"
     changes_dir.mkdir()
     summary = {"repository": REAL_REPO, "git_anchor_sha": head,
-               **RUN_IDS}
+               "window_start": "2020-01-01T00:00:00Z",
+               "window_end": "2020-04-01T00:00:00Z", **RUN_IDS}
     (changes_dir / "summary.json").write_text(
         json.dumps(summary), encoding="utf-8")
     cs_cols = ["pr", "issue_numbers", "base_sha", "head_sha",

@@ -84,6 +84,9 @@ def _write_f04(changes_dir: Path, summary: dict, changesets: list,
         w.writeheader()
         for row in files:
             w.writerow({k: row.get(k, "") for k in f_cols})
+    summary = dict(summary)
+    summary.setdefault("window_start", "2020-01-01T00:00:00Z")
+    summary.setdefault("window_end", "2020-04-01T00:00:00Z")
     (changes_dir / "summary.json").write_text(
         json.dumps(summary), encoding="utf-8")
 

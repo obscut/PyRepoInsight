@@ -78,6 +78,8 @@ def _write_f04(root: Path, changesets: list, files: list) -> None:
     (root / "summary.json").write_text(json.dumps({
         "repository": "encode/httpx", "trace_run": 12, "collection_run": 7,
         "git_anchor_sha": None,
+        "window_start": "2020-01-01T00:00:00Z",
+        "window_end": "2020-04-01T00:00:00Z",
     }), encoding="utf-8")
 
 

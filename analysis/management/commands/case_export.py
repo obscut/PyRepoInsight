@@ -37,10 +37,115 @@ from analysis.services import gateway as gateway_mod
 from analysis.services import storage
 from core.case_export import (
     AnchorValidationError,
+    CaseExportError,
     build_document,
     evaluate_anchor,
+    normalize_window,
     validate_case_document,
+    window_from_meta,
 )
+
+
+def resolve_window(meta: dict, trace_meta: Optional[dict], repo: str):
+    """从冻结产物/冻结采集运行解析窗口；返回 (window, source)。
+
+    优先级：F04 摘要窗口 → F03 摘要窗口（二者冲突即 WINDOW_CONFLICT）→
+    TraceRun/CollectionRun 数据库记录的窗口（仅旧产物缺窗口时查询）。
+    无窗口或非法一律抛 CaseExportError，禁止固定日期回退。
+    """
+    f04_window = window_from_meta(meta)
+    f03_window = window_from_meta(trace_meta) if trace_meta else None
+    if f04_window and f03_window and f04_window != f03_window:
+        raise CaseExportError(
+            "WINDOW_CONFLICT",
+            f"F03 窗口 {f03_window} 与 F04 窗口 {f04_window} 不一致")
+    if f04_window:
+        return f04_window, "f04_summary"
+    if f03_window:
+        return f03_window, "f03_summary"
+
+    trace_id = meta.get("trace_run")
+    collection_id = meta.get("collection_run")
+    if trace_id is None or collection_id is None:
+        raise CaseExportError(
+            "WINDOW_MISSING",
+            "冻结产物缺少采集窗口且无 trace_run/collection_run 可回溯")
+    try:
+        from analysis.models import TraceRun
+        trace = TraceRun.objects.select_related(
+            "collection_run__repository").filter(pk=int(trace_id)).first()
+    except Exception:
+        trace = None
+    if trace is None:
+        raise CaseExportError(
+            "WINDOW_MISSING",
+            f"冻结产物缺少采集窗口，且无法从 TraceRun {trace_id} 解析")
+    if trace.collection_run_id != int(collection_id):
+        raise CaseExportError(
+            "SOURCE_COLLECTION_RUN_MISMATCH",
+            f"TraceRun {trace_id} 绑定 CollectionRun "
+            f"{trace.collection_run_id}，与 F04 collection_run={collection_id} 不一致")
+    slug = getattr(getattr(trace.collection_run, "repository", None), "slug", "")
+    if repo and str(slug).lower() != str(repo).lower():
+        raise CaseExportError(
+            "SOURCE_REPOSITORY_MISMATCH",
+            f"冻结采集运行仓库 {slug} 与 F04 仓库 {repo} 不一致")
+    start = trace.collection_run.window_start
+    end = trace.collection_run.window_end
+    if start is None or end is None:
+        raise CaseExportError(
+            "WINDOW_MISSING",
+            f"CollectionRun {collection_id} 缺少 window_start/window_end")
+    return normalize_window({"start": start.isoformat(),
+                             "end": end.isoformat()}), "collection_run"
+
+
+def resolve_change_run(meta: dict, repo: str) -> Tuple[Optional[int], dict]:
+    """读取真实 change_run；旧版摘要缺字段时按 input_digest + 运行关系唯一匹配。
+
+    不读取/复制目标快照的运行编号；无法唯一确认时返回 None（由发布守卫
+    RUN_MISSING 拒绝发布）。
+    """
+    raw = meta.get("change_run")
+    if raw is not None and str(raw).strip() != "":
+        try:
+            value = int(raw)
+        except (TypeError, ValueError):
+            return None, {"status": "INVALID", "source": "summary",
+                          "reason": f"change_run 非整数：{raw!r}"}
+        return value, {"status": "OK", "source": "summary",
+                       "reason": "来自 F04 摘要 change_run"}
+    info = {"status": "UNRESOLVED", "source": "none", "reason": ""}
+    trace_id, collection_id = meta.get("trace_run"), meta.get("collection_run")
+    digest = str(meta.get("input_digest") or "").strip()
+    if trace_id is None or collection_id is None or not digest:
+        info["reason"] = "旧版产物缺少 change_run 且 trace_run/collection_run/input_digest 不完整"
+        return None, info
+    try:
+        from analysis.models import ChangeAnalysisRun
+        qs = ChangeAnalysisRun.objects.filter(
+            trace_run_id=int(trace_id),
+            trace_run__collection_run_id=int(collection_id),
+            trace_run__collection_run__repository__slug__iexact=str(repo),
+            input_digest=digest,
+            state="SUCCESS",
+        ).order_by("pk")
+        rule_version = meta.get("rule_version")
+        if rule_version:
+            qs = qs.filter(rule_version=str(rule_version))
+        ids = list(qs.values_list("pk", flat=True))
+    except Exception as exc:
+        info["reason"] = f"数据库不可用或查询失败：{type(exc).__name__}"
+        return None, info
+    if len(ids) == 1:
+        info.update(status="OK", source="db_unique_match",
+                    reason="旧版产物按 input_digest 与冻结运行关系唯一匹配")
+        return int(ids[0]), info
+    if not ids:
+        info["reason"] = "旧版产物按 input_digest 与冻结运行关系未匹配到 ChangeAnalysisRun"
+    else:
+        info["reason"] = f"旧版产物匹配到多条 ChangeAnalysisRun {ids}，不唯一"
+    return None, info
 
 
 class Command(BaseCommand):
@@ -88,7 +193,7 @@ class Command(BaseCommand):
 
         generated_from = {
             "snapshot_id": None,
-            "change_run": meta.get("change_run"),
+            "change_run": None,
             "trace_run": meta.get("trace_run"),
             "collection_run": meta.get("collection_run"),
         }
@@ -108,14 +213,33 @@ class Command(BaseCommand):
                 anchor_report["status"], anchor_report["reason"],
                 meta, repo_dir, changes_dir, trace_dir, cases_raw, output_arg)
 
+        # FIX-02：窗口只能来自冻结采集运行/可信产物，禁止固定日期回退。
+        trace_meta = None
+        if trace_dir and (trace_dir / "summary.json").is_file():
+            try:
+                trace_meta = json.loads(
+                    (trace_dir / "summary.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                trace_meta = None
+        try:
+            window, window_source = resolve_window(meta, trace_meta, repo)
+        except CaseExportError as exc:
+            self._fail_export(
+                out_dir, None, anchor_report, exc.code, str(exc),
+                meta, repo_dir, changes_dir, trace_dir, cases_raw, output_arg)
+        # FIX-01：读取真实 change_run；旧产物按 input_digest 唯一匹配。
+        change_run_id, change_run_info = resolve_change_run(meta, repo)
+        generated_from["change_run"] = change_run_id
+
         try:
             doc = build_document(
                 changes_dir=changes_dir, trace_dir=trace_dir, git_path=repo_dir,
                 repo=repo, anchor_sha=actual_anchor, cases=cases, origin=origin,
-                expect_anchor=expect_anchor, generated_from=generated_from)
-        except AnchorValidationError as exc:
+                expect_anchor=expect_anchor, generated_from=generated_from,
+                window=window)
+        except CaseExportError as exc:
             self._fail_export(
-                out_dir, None, exc.report, exc.code, str(exc),
+                out_dir, None, exc.report or anchor_report, exc.code, str(exc),
                 meta, repo_dir, changes_dir, trace_dir, cases_raw, output_arg)
 
         validate_case_document(doc)
@@ -127,6 +251,10 @@ class Command(BaseCommand):
         experiment = self._experiment(
             doc, meta, repo_dir, changes_dir, trace_dir, anchor_report,
             cases_raw, output_arg, repo)
+        experiment["source_resolution"] = {
+            "window": {"source": window_source, "window": window},
+            "change_run": change_run_info,
+        }
         (out_dir / "experiment.json").write_text(
             json.dumps(experiment, ensure_ascii=False, indent=2),
             encoding="utf-8")

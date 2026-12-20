@@ -18,10 +18,12 @@ import json
 import re
 import subprocess
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from core import case_metrics
+from core import trace_eligibility
 from core.case_metrics import (
     FileMetrics,
     STATUS_AST_ERROR,
@@ -59,14 +61,83 @@ ANCHOR_STATUSES = (
 )
 
 
-class AnchorValidationError(ValueError):
-    """锚点/仓库元数据校验失败：code 与结构化 report 可被命令层记录。"""
+class CaseExportError(ValueError):
+    """F12 案例导出失败基类：机器可读 code 与可选结构化 report。"""
 
     def __init__(self, code: str, message: str,
                  report: Optional[dict] = None):
         super().__init__(message)
         self.code = code
         self.report = report
+
+
+class AnchorValidationError(CaseExportError):
+    """锚点/仓库元数据校验失败：code 与结构化 report 可被命令层记录。"""
+
+
+# --------------------------------------------------------------------------- #
+# 窗口（统一为 UTC 半开区间 [start, end)）
+# --------------------------------------------------------------------------- #
+
+def _parse_utc_text(raw, field_name: str) -> datetime:
+    if not isinstance(raw, str) or not raw.strip():
+        raise CaseExportError("WINDOW_INVALID",
+                              f"{field_name} 缺失或不是 ISO-8601 字符串")
+    text = raw.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(text)
+    except ValueError:
+        raise CaseExportError("WINDOW_INVALID",
+                              f"{field_name} 不是合法 ISO-8601 时间：{raw!r}")
+    if dt.tzinfo is None:
+        raise CaseExportError("WINDOW_INVALID",
+                              f"{field_name} 必须带时区（UTC）")
+    return dt.astimezone(timezone.utc)
+
+
+def _iso_z(dt: datetime) -> str:
+    dt = dt.astimezone(timezone.utc)
+    if dt.microsecond:
+        return dt.strftime("%Y-%m-%dT%H:%M:%S.%f").rstrip("0").rstrip(".") + "Z"
+    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def normalize_window(window) -> dict:
+    """校验并规范化窗口为 {"start": UTC-Z, "end": UTC-Z}。"""
+    if not isinstance(window, dict):
+        raise CaseExportError("WINDOW_INVALID", "window 必须为对象")
+    if "start" in window or "end" in window:
+        start_raw, end_raw = window.get("start"), window.get("end")
+    else:
+        start_raw = window.get("start_utc", window.get("window_start"))
+        end_raw = window.get("end_utc", window.get("window_end"))
+    start = _parse_utc_text(start_raw, "window.start")
+    end = _parse_utc_text(end_raw, "window.end")
+    if end <= start:
+        raise CaseExportError("WINDOW_INVALID", "窗口结束必须晚于开始")
+    return {"start": _iso_z(start), "end": _iso_z(end)}
+
+
+def window_from_meta(meta: Optional[dict]) -> Optional[dict]:
+    """从冻结产物摘要读取窗口；无窗口返回 None，半截/非法抛 WINDOW_INVALID。"""
+    if not meta:
+        return None
+    has_pair = ("window_start" in meta or "window_end" in meta)
+    has_obj = isinstance(meta.get("window"), dict) and meta.get("window")
+    has_any_key = has_pair or ("window" in meta and meta.get("window") is not None)
+    if not has_any_key:
+        return None
+    if has_pair and ("window_start" in meta or "window_end" in meta):
+        raw = {"start": meta.get("window_start"), "end": meta.get("window_end")}
+        if raw["start"] is None and raw["end"] is None:
+            return None
+    elif has_obj:
+        raw = meta.get("window")
+    else:
+        raw = {"start": None, "end": None}
+    return normalize_window(raw)
 
 # 主案例标签（PR 号 → 标签）；其余按 F03 分类归 feature。
 LABEL_BY_PR = {758: "main", 721: "small", 1032: "feature", 793: "p2-counter",
@@ -175,17 +246,17 @@ def _read_csv(path: Path) -> List[dict]:
 
 
 def _split_issues(raw: str) -> List[int]:
+    """解析 F04 空格/分隔符列表（issue_numbers / landed_commits）。"""
     if not raw:
         return []
-    parts = re.split(r"[;|,]", raw)
     out: List[int] = []
-    for p in parts:
-        p = p.strip()
-        if p:
-            try:
-                out.append(int(p))
-            except ValueError:
-                pass
+    for p in re.split(r"[\s;|,]+", str(raw).strip()):
+        if not p:
+            continue
+        try:
+            out.append(int(p))
+        except ValueError:
+            continue
     return out
 
 
@@ -211,46 +282,192 @@ class CaseInput:
     evidence_types: List[str]
     classification: str
     files: List[dict] = field(default_factory=list)
+    issue_links: List[dict] = field(default_factory=list)
+
+
+def _read_summary(path: Path) -> Optional[dict]:
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise CaseExportError("SOURCE_META_INVALID",
+                              f"冻结摘要不是合法 JSON：{path.name}")
+    if not isinstance(data, dict):
+        raise CaseExportError("SOURCE_META_INVALID",
+                              f"冻结摘要不是 JSON 对象：{path.name}")
+    return data
+
+
+def _validate_trace_source(meta: dict, trace_meta: dict) -> None:
+    """校验 F03 与 F04 产物属于同一冻结来源（仓库/运行/锚点/窗口）。"""
+    meta_repo = str(meta.get("repository") or "").strip().lower()
+    trace_repo = str(trace_meta.get("repository") or "").strip().lower()
+    if not meta_repo or not trace_repo:
+        raise CaseExportError("SOURCE_META_INCOMPLETE",
+                              "F03/F04 摘要缺少 repository，无法确认冻结来源")
+    if meta_repo != trace_repo:
+        raise CaseExportError(
+            "SOURCE_REPOSITORY_MISMATCH",
+            f"F03 仓库 {trace_repo} 与 F04 仓库 {meta_repo} 不一致，"
+            f"拒绝混用其他仓库产物")
+    for key, code in (("trace_run", "SOURCE_TRACE_RUN_MISMATCH"),
+                      ("collection_run", "SOURCE_COLLECTION_RUN_MISMATCH")):
+        left, right = meta.get(key), trace_meta.get(key)
+        if left is None or right is None:
+            raise CaseExportError("SOURCE_META_INCOMPLETE",
+                                  f"F03/F04 摘要缺少 {key}，无法确认冻结来源")
+        if int(left) != int(right):
+            raise CaseExportError(
+                code, f"F03 {key}={right} 与 F04 {key}={left} 不一致")
+    meta_anchor = str(meta.get("git_anchor_sha") or "").strip().lower()
+    trace_anchor = str(trace_meta.get("git_anchor_sha") or "").strip().lower()
+    if meta_anchor and trace_anchor and meta_anchor != trace_anchor:
+        raise CaseExportError(
+            "SOURCE_ANCHOR_MISMATCH",
+            f"F03 锚点 {trace_anchor[:12]} 与 F04 锚点 {meta_anchor[:12]} 不一致")
+    meta_window = window_from_meta(meta)
+    trace_window = window_from_meta(trace_meta)
+    if meta_window and trace_window and meta_window != trace_window:
+        raise CaseExportError(
+            "WINDOW_CONFLICT",
+            f"F03 窗口 {trace_window} 与 F04 窗口 {meta_window} 不一致")
+
+
+def _row_repository_mismatch(rows: List[dict], expected_repo: str) -> bool:
+    """CSV 若带 repository 列，禁止混入其他仓库同编号记录。"""
+    expected = expected_repo.strip().lower()
+    for row in rows:
+        repo = str(row.get("repository") or "").strip().lower()
+        if repo and repo != expected:
+            return True
+    return False
+
+
+def _select_issue_links(pr: int, issues: List[int],
+                        edge_rows: List[dict]) -> List[dict]:
+    """按 (repository, issue, pr) 选择有效研究关联；A 级优先、弱证据不覆盖。
+
+    - 仅采用共享准入规则（core.trace_eligibility.is_research_edge）；
+    - 同一 PR 多条有效 A 级 Issue 关联全部保留，按 issue 升序；
+    - revoked 边排除；B/C 级永不覆盖有效 A 级；
+    - 排序键与输入 CSV 行序无关。
+    """
+    wanted = set(issues)
+    candidates: Dict[int, dict] = {}
+    for row in edge_rows:
+        try:
+            row_pr = int(row.get("pr"))
+            row_issue = int(row.get("issue"))
+        except (TypeError, ValueError):
+            continue
+        if row_pr != pr or row_issue not in wanted:
+            continue
+        grade = str(row.get("grade") or "").strip()
+        classification = str(row.get("classification") or "").strip()
+        revoked = trace_eligibility.parse_revoked(row.get("revoked"))
+        if not trace_eligibility.is_research_edge(grade, revoked, classification):
+            continue
+        types = [t.strip() for t in str(row.get("evidence_types") or "").split(",")
+                 if t.strip()]
+        link = {
+            "issue": row_issue,
+            "pr": pr,
+            "grade": grade,
+            "classification": classification,
+            "revoked": False,
+            "evidence_types": sorted(set(types)),
+            "evidence_count": _to_int(row.get("evidence_count")),
+            "reason": str(row.get("reason") or "").strip(),
+        }
+        key = (row_issue, grade, classification,
+               ";".join(link["evidence_types"]))
+        # 同一 (issue, pr) 重复行：按键排序后取字典序最小，行序无关。
+        prev = candidates.get(row_issue)
+        if prev is None or key < (
+                prev["issue"], prev["grade"], prev["classification"],
+                ";".join(prev["evidence_types"])):
+            candidates[row_issue] = link
+    return [candidates[i] for i in sorted(candidates)]
 
 
 def load_inputs(changes_dir: Path, trace_dir: Optional[Path]) -> Tuple[
         List[CaseInput], dict]:
+    meta = _read_summary(Path(changes_dir) / "summary.json") or {}
     changesets = {int(r["pr"]): r for r in _read_csv(changes_dir / "changesets.csv")}
     files_by_pr: Dict[int, List[dict]] = {}
     for row in _read_csv(changes_dir / "files.csv"):
         files_by_pr.setdefault(int(row["pr"]), []).append(row)
 
-    edges: Dict[int, dict] = {}
+    edges_by_pr: Dict[int, List[dict]] = {}
     landings: Dict[int, dict] = {}
+    trace_meta: Optional[dict] = None
     if trace_dir and Path(trace_dir).is_dir():
-        for row in _read_csv(Path(trace_dir) / "edges.csv"):
-            edges[int(row["pr"])] = row
-        for row in _read_csv(Path(trace_dir) / "landings.csv"):
-            landings[int(row["pr"])] = row
+        trace_dir = Path(trace_dir)
+        trace_meta = _read_summary(trace_dir / "summary.json")
+        if trace_meta is None:
+            raise CaseExportError(
+                "TRACE_SOURCE_MISSING",
+                "F03 产物缺少 summary.json，无法确认与 F04 属于同一冻结来源")
+        _validate_trace_source(meta, trace_meta)
+        expected_repo = str(meta.get("repository") or "").strip()
+        edge_rows = _read_csv(trace_dir / "edges.csv")
+        landing_rows = _read_csv(trace_dir / "landings.csv")
+        if _row_repository_mismatch(edge_rows, expected_repo) or \
+                _row_repository_mismatch(landing_rows, expected_repo):
+            raise CaseExportError(
+                "SOURCE_REPOSITORY_MISMATCH",
+                "F03 CSV 混入其他仓库的记录（repository 列不一致）")
+        for row in edge_rows:
+            try:
+                edges_by_pr.setdefault(int(row["pr"]), []).append(row)
+            except (TypeError, ValueError, KeyError):
+                continue
+        for row in landing_rows:
+            try:
+                landings[int(row["pr"])] = row
+            except (TypeError, ValueError, KeyError):
+                continue
+    elif trace_dir is not None:
+        raise CaseExportError("TRACE_SOURCE_MISSING",
+                              "指定的 F03 trace 产物目录不存在")
 
     cases: List[CaseInput] = []
     for pr, row in sorted(changesets.items()):
         land = landings.get(pr, {})
-        edge = edges.get(pr, {})
+        issues = _split_issues(row.get("issue_numbers", ""))
+        issue_links: List[dict] = []
+        classification = ""
+        evidence_types: List[str] = []
+        if trace_dir is not None:
+            issue_links = _select_issue_links(pr, issues, edges_by_pr.get(pr, []))
+            if issue_links:
+                primary_link = issue_links[0]
+                issues = [link["issue"] for link in issue_links]
+                classification = primary_link["classification"]
+                evidence_types = (primary_link["evidence_types"]
+                                  + [t for link in issue_links[1:]
+                                     for t in link["evidence_types"]])
+                seen = set()
+                evidence_types = [t for t in evidence_types
+                                  if not (t in seen or seen.add(t))]
+            else:
+                # 无未撤销 A 级有效关联：不拿 B/C 或已撤销边冒充。
+                issues = []
         cases.append(CaseInput(
             pr=pr,
-            issues=_split_issues(row.get("issue_numbers", "")),
+            issues=issues,
             base_sha=row.get("base_sha", "").strip(),
             head_sha=row.get("head_sha", "").strip(),
             merge_strategy=row.get("merge_strategy", "").strip()
             or land.get("merge_strategy", "").strip(),
             verification_method=land.get("verification_method", "").strip(),
             landed_commits=_split_issues(row.get("landed_commits", "")),
-            evidence_types=[e for e in
-                            (edge.get("evidence_types", "") or "").split(",") if e],
-            classification=edge.get("classification", "").strip(),
+            evidence_types=evidence_types,
+            classification=classification,
             files=files_by_pr.get(pr, []),
+            issue_links=issue_links,
         ))
-
-    meta: dict = {}
-    summary_path = changes_dir / "summary.json"
-    if summary_path.is_file():
-        meta = json.loads(summary_path.read_text(encoding="utf-8"))
     return cases, meta
 
 
@@ -547,6 +764,8 @@ def _evidence(case: CaseInput, repo: str) -> dict:
         "evidence_type": ",".join(case.evidence_types) or None,
         "landing_method": case.verification_method or None,
         "note": "本地离线 F03/F04 产物；关闭/合并时间未随 CSV 导出，记 null。",
+        "issue_numbers": list(case.issues),
+        "issue_links": list(case.issue_links),
     }
 
 
@@ -627,6 +846,27 @@ def build_document(changes_dir: Path, trace_dir: Optional[Path],
         raise AnchorValidationError(
             "REPOSITORY_MISSING",
             "冻结产物缺少 repository 元数据；禁止默认归属 encode/httpx")
+    meta_repo = str(meta.get("repository") or "").strip()
+    if meta_repo and meta_repo.lower() != repo.lower():
+        raise CaseExportError(
+            "REPOSITORY_MISMATCH",
+            f"参数仓库 {repo} 与冻结产物仓库 {meta_repo} 不一致")
+
+    # 窗口：必须来自冻结采集运行/可信产物，生产路径禁止固定日期回退。
+    meta_window = window_from_meta(meta)
+    if window is not None:
+        resolved_window = normalize_window(window)
+        if meta_window is not None and meta_window != resolved_window:
+            raise CaseExportError(
+                "WINDOW_CONFLICT",
+                f"显式窗口 {resolved_window} 与冻结产物窗口 {meta_window} 不一致")
+    elif meta_window is not None:
+        resolved_window = meta_window
+    else:
+        raise CaseExportError(
+            "WINDOW_MISSING",
+            "冻结产物缺少采集窗口（window_start/window_end），"
+            "禁止回退为固定日期；请从冻结采集运行解析窗口")
 
     anchor_report = evaluate_anchor(git_path, anchor_sha, expect_anchor)
     if anchor_report["status"] != "OK":
@@ -642,8 +882,7 @@ def build_document(changes_dir: Path, trace_dir: Optional[Path],
         "origin": origin,
         "anchor_sha": anchor_report["actual"],
         "anchor": anchor_report,
-        "window": window or {"start": "2020-01-01T00:00:00Z",
-                             "end": "2020-07-01T00:00:00Z"},
+        "window": resolved_window,
         "generated_from": generated_from or {
             "snapshot_id": None,
             "change_run": meta.get("change_run"),
@@ -698,6 +937,11 @@ def validate_case_document(doc: dict) -> None:
             for key in ("actual", "expected", "resolved", "reason"):
                 if key not in anchor_block:
                     _fail(f"anchor 缺少 {key} 字段", errors)
+
+    try:
+        normalize_window(doc.get("window"))
+    except CaseExportError as exc:
+        _fail(f"window 非法：{exc}", errors)
 
     seen_ids = set()
     cases = doc.get("cases")
