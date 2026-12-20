@@ -255,4 +255,11 @@ def case_view(case: dict) -> dict:
     out["groups"] = case_file_groups(files)
     out["has_synthetic_diff"] = any(
         (f.get("diff") or {}).get("origin") == "synthetic" for f in files)
+    # 案例汇总层缺失原因码 → 中文标签（与文件层 missing_labels 同口径），主展示中文标签，
+    # 原始码保留为次要括注；避免原样把编码重复展示两遍。
+    summary = out.get("summary") or {}
+    out["summary_missing"] = [
+        {"code": code, "label": missing_label(code)}
+        for code in (summary.get("missing") or [])
+    ]
     return out
