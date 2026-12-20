@@ -15,15 +15,23 @@ ENV/
 
 # ---- 打包与分发产物（只排除具体产物，不用 *.zip 全局屏蔽）----
 /PyRepoInsight-v3.zip
+/PyRepoInsight-*-source.zip
 build/
 dist/
 *.egg-info/
 .eggs/
 
+# ---- F09 发布/验收临时产物（验收记录含本机路径，不入库；对外用 release-checks.sanitized.json）----
+/release-audit*.json
+/smoke-*.json
+/release-checks*.json
+
 # ---- 数据库与运行期数据 ----
 *.sqlite3
+*.sqlite
 *.sqlite3-journal
 *.sqlite3-wal
+*.sqlite3-shm
 *.db
 *.log
 
@@ -32,13 +40,21 @@ dist/
 /data/**/*.csv
 /data/**/*.zip
 
-# ---- 密钥与本地配置 ----
+# ---- 原始 API 响应存储（可回放证据，不入库）----
+/var/
+
+# ---- 密钥、令牌与本地配置 ----
 .env
 .env.*
 !.env.example
 *.pem
 *.key
 *.p12
+*.token
+token.txt
+tokens.json
+credentials.json
+.netrc
 secrets.json
 
 # ---- 测试与覆盖率产物 ----

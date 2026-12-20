@@ -1,0 +1,5 @@
+pr,classification,source,path,old_path,file_category,change_type,analysis_status,added_lines,deleted_lines,before_loc,before_sloc,after_loc,after_sloc,delta_loc,delta_sloc,before_max_block_cc,before_max_function_cc,baseline_reason,loc_reason
+11,BUG_FIX,LABEL,alpha/core.py,,PRODUCTION,MODIFIED,OK,2,1,120,90,121,91,1,1,6,6,OK,OK
+12,BUG_FIX,LABEL,alpha/util.py,,PRODUCTION,MODIFIED,OK,3,2,80,60,81,61,1,1,4,4,OK,OK
+12,BUG_FIX,LABEL,alpha/new_mod.py,,PRODUCTION,ADDED,OK,12,0,,,12,9,,,,,ADDED,ADDED
+13,FEATURE,LABEL,alpha/feature.py,,PRODUCTION,MODIFIED,OK,5,4,40,30,41,31,1,1,5,5,OK,OK

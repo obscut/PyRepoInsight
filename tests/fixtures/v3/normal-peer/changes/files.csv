@@ -1,0 +1,5 @@
+pr,path,old_path,change_type,file_category,before_sha,after_sha,added_lines,deleted_lines,before_loc,after_loc,before_sloc,after_sloc,before_max_block_cc,before_max_function_cc,analysis_status,failure_reason
+21,beta/api.py,,MODIFIED,PRODUCTION,8a60a744106f692f8ade4228935c76fd69f9804f,836286f4d79432a282ad2dfb28b57c5598288b60,4,2,200,202,150,152,8,8,OK,
+21,tests/test_api.py,,MODIFIED,TEST,00d294be96c1de2947838025e8b03e144eba8e82,6de825147696d0c504dcfa2a7be812d162ca37e1,3,0,40,43,32,35,2,2,OK,
+22,beta/cache.py,,MODIFIED,PRODUCTION,95a93dc4ec4a5e28aad32c7507d576daba85ca80,564c4ed020641a67658e4250094a89c138de4488,8,1,60,67,45,51,4,4,OK,
+22,README.md,,MODIFIED,DOCUMENTATION,6558394112a84fc0dc44f8354a35d033c9b6bc82,fdcaebd2ed7b2d39f2cb56105ff3b1e61b350a97,1,0,,,,,,,SKIPPED_NON_PYTHON,非 Python 文件，保留 diff 统计（LOC 增删）跳过 AST

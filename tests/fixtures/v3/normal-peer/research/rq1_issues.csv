@@ -1,0 +1,3 @@
+issue,pr,classification,source,sample_set,has_a_edge,reason,basis
+201,21,BUG_FIX,LABEL,STRICT_LABEL,yes,,"{""source"":""label"",""value"":""BUG_FIX""}"
+202,22,FEATURE,LABEL,STRICT_LABEL,yes,,"{""source"":""label"",""value"":""FEATURE""}"

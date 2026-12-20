@@ -1,0 +1,2 @@
+pr,issue_numbers,base_sha,head_sha,merge_strategy,landed_commits,changed_files,added_lines,deleted_lines,churn,changed_functions,added_functions,deleted_functions,matched_functions,total_files,total_churn,production_files,production_added_lines,production_deleted_lines,production_churn,production_changed_functions,test_files,test_churn,test_changed_functions,other_files,other_churn,error_reason
+31,301,db21023d3eca006a53e8299b1fb8ffb8dab34f63,4298d86d5e9d406143cfbdfcf8101cb7aeebe45c,SQUASH,4298d86d5e9d406143cfbdfcf8101cb7aeebe45c,2,5,1,6,1,0,0,1,2,6,1,3,1,4,1,1,2,0,0,0,

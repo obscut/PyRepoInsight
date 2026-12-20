@@ -1,0 +1,19 @@
+{% with m=snapshot.meta q=snapshot.qualification %}
+<section class="card" aria-label="快照元信息">
+  <div class="meta-grid">
+    <div class="item"><div class="k">仓库</div><div>{{ m.repo }}</div></div>
+    <div class="item"><div class="k">UTC 窗口 [起, 止)</div><div>{{ m.window_start }}<br>→ {{ m.window_end }}</div></div>
+    <div class="item"><div class="k">来源</div><div><span class="badge muted">{{ m.source }}</span></div></div>
+    <div class="item"><div class="k">锚点 SHA</div><div><code>{{ m.git_anchor_sha|slice:":12" }}</code></div></div>
+    <div class="item"><div class="k">采集 / 追踪 / 变更运行</div><div>{{ m.collection_run }} / {{ m.trace_run }} / {{ m.change_run }}</div></div>
+    <div class="item"><div class="k">规则版本 F03 · F04 · F05</div><div>{{ m.f03_rule_version }} · {{ m.f04_rule_version }} · {{ m.f05_rule_version }}</div></div>
+    <div class="item"><div class="k">资格等级</div><div>{% if q.tier %}<span class="badge warn">{{ q.tier }}</span>{% else %}<span class="badge muted">未评定</span>{% endif %}</div></div>
+    <div class="item"><div class="k">主统计资格</div><div>{% if q.main_statistics_allowed %}<span class="badge ok">已获批主统计</span>{% else %}<span class="badge muted">未获批（仅描述性结果）</span>{% endif %}</div></div>
+  </div>
+  {% if snapshot.warnings %}
+  <ul class="warnings">
+    {% for w in snapshot.warnings %}<li>{{ w }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endwith %}

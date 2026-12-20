@@ -1,0 +1,2 @@
+pr,path,qualified_name,class_name,is_async,change_type,match_method,text_changed,logic_changed,unmatched_reason,start_line_before,end_line_before,start_line_after,end_line_after,before_cc,after_cc,delta_cc,before_loc,after_loc,delta_loc,before_sloc,after_sloc,decorators
+41,gamma/stream.py,gamma.stream.read,,no,MODIFIED,P1,yes,yes,,8,27,8,29,3,4,1,20,22,2,15,17,

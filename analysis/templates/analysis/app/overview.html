@@ -1,0 +1,128 @@
+{% extends "analysis/app/base.html" %}
+{% block title %}总览 · PyRepoInsight{% endblock %}
+{% block content %}
+
+<section class="card">
+  <h2>数据总览</h2>
+  <form method="get" action="{% url 'app:overview' %}" class="form-grid">
+    <div>
+      <label for="snapshot-select">选择快照（历史运行 / 示例夹具）</label>
+      <select id="snapshot-select" name="snapshot" onchange="this.form.submit()">
+        {% if not selected_id %}<option value="">— 暂无快照 —</option>{% endif %}
+        {% for item in snapshots %}
+        <option value="{{ item.snapshot_id }}" {% if item.snapshot_id == selected_id %}selected{% endif %}>
+          {{ item.repo }} · {{ item.window_start|slice:":10" }}→{{ item.window_end|slice:":10" }} · {{ item.source }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-hint" style="align-self:end">
+      <a href="{% url 'app:repos' %}">在仓库管理中筛选 →</a>
+    </div>
+  </form>
+</section>
+
+{% if snapshot %}
+{% with counts=snapshot.counts %}
+
+{% include "analysis/app/partials/snapshot_meta.html" %}
+
+<div class="kpi-grid">
+  <div class="kpi"><div class="label">全仓历史提交（F06）</div><div class="value">{{ counts.history_commits|default:"—" }}</div><div class="sub">第一父链独立口径</div></div>
+  <div class="kpi"><div class="label">历史月份</div><div class="value">{{ counts.history_months|default:"—" }}</div><div class="sub">窗口内自然月补零</div></div>
+  <div class="kpi"><div class="label">关联边（F03）</div><div class="value">{{ counts.edges|default:"—" }}</div><div class="sub">落地 {{ counts.landings|default:"—" }} · 已确认 {{ counts.landings_confirmed|default:"—" }}</div></div>
+  <div class="kpi"><div class="label">排除边 / 排除原因</div><div class="value">{{ counts.exclusions|default:"—" }}</div><div class="sub">原因明细见关联页</div></div>
+  <div class="kpi"><div class="label">ChangeSet（F04）</div><div class="value">{{ counts.changesets|default:"—" }}</div><div class="sub">文件 {{ counts.files|default:"—" }} · 函数 {{ counts.functions|default:"—" }}</div></div>
+  <div class="kpi"><div class="label">生产文件 / 生产变更行</div><div class="value">{{ counts.production_files|default:"—" }}</div><div class="sub">churn {{ counts.production_churn|default:"—" }}</div></div>
+  <div class="kpi"><div class="label">研究样本 PR（F05）</div><div class="value">{{ counts.pr_samples|default:"—" }}</div><div class="sub">主样本 {{ counts.main_pr_samples|default:"—" }} · Issue {{ counts.issues|default:"—" }}</div></div>
+  <div class="kpi"><div class="label">热点文件 / 二进制触达</div><div class="value">{{ counts.history_hotspots|default:"—" }}</div><div class="sub">binary touches {{ counts.history_binary_touches|default:"—" }}</div></div>
+</div>
+
+<div class="grid-2">
+  <section class="chart-card">
+    <h3>月度提交趋势</h3>
+    <div class="chart-note">口径：F06 全仓第一父链；Δ 标记历史不完整月份。零值正常绘制，缺失处断线。</div>
+    <div id="chart-months"></div>
+  </section>
+  <section class="chart-card">
+    <h3>关联等级分布</h3>
+    <div class="chart-note">按 F03 等级统计关联边；UNKNOWN 为未定级。</div>
+    <div id="chart-grades"></div>
+  </section>
+</div>
+
+<section class="card" style="margin-top:18px">
+  <h2>热点文件排行（Top 10）</h2>
+  {% if hotspots %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>路径</th><th>分类</th><th class="num">提交次数</th><th class="num">文本 churn</th><th class="num">二进制触达</th><th>最近提交</th></tr></thead>
+      <tbody>
+      {% for h in hotspots %}
+        <tr>
+          <td><code>{{ h.path }}</code></td>
+          <td><span class="badge muted">{{ h.category }}</span></td>
+          <td class="num">{{ h.commit_count|default:"—" }}</td>
+          <td class="num">{{ h.text_churn|default:"—" }}</td>
+          <td class="num">{{ h.binary_count|default:"—" }}</td>
+          <td>{{ h.last_commit_at|default:"—" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">热点数据不可用（该快照未生成 F06 历史结果）。</div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>代码变化分布（按文件类别）</h2>
+  <div class="chart-note">来源：F04 ChangeSet 汇总；生产 / 测试 / 其他文件数与变更行数。</div>
+  <div id="chart-changeset"></div>
+</section>
+
+{{ months|json_script:"data-months" }}
+{{ counts.grades|json_script:"data-grades" }}
+{{ changeset_agg|json_script:"data-changeset" }}
+
+{% endwith %}
+{% else %}
+<section class="empty">
+  <h3>暂无已登记快照</h3>
+  <p>创建采集任务，或在具备真实产物的环境中登记运行；离线演示可加载自包含示例夹具。</p>
+  <p><a class="btn" href="{% url 'app:jobs' %}">前往新建任务</a></p>
+</section>
+{% endif %}
+
+{% endblock %}
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var monthsEl = document.getElementById("data-months");
+    if (monthsEl) App.drawMonthTrend(document.getElementById("chart-months"), JSON.parse(monthsEl.textContent));
+
+    var gradesEl = document.getElementById("data-grades");
+    if (gradesEl) {
+      var grades = JSON.parse(gradesEl.textContent) || {};
+      var items = ["A", "B", "C", "CONFLICT", "UNKNOWN"].map(function (g) {
+        return { label: g, value: grades[g] === undefined ? null : grades[g] };
+      });
+      App.drawBarChart(document.getElementById("chart-grades"), items);
+    }
+
+    var csEl = document.getElementById("data-changeset");
+    if (csEl) {
+      var cs = JSON.parse(csEl.textContent) || {};
+      App.drawBarChart(document.getElementById("chart-changeset"), [
+        { label: "生产文件", value: cs.production_files },
+        { label: "测试文件", value: cs.test_files },
+        { label: "其他文件", value: cs.other_files },
+        { label: "生产变更行", value: cs.production_churn },
+        { label: "测试变更行", value: cs.test_churn },
+        { label: "其他变更行", value: cs.other_churn }
+      ]);
+    }
+  });
+</script>
+{% endblock %}

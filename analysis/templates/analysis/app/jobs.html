@@ -1,0 +1,111 @@
+{% extends "analysis/app/base.html" %}
+{% block title %}采集任务 · PyRepoInsight{% endblock %}
+{% block content %}
+
+<section class="card">
+  <h2>新建任务</h2>
+  <p class="hint">仅限本机受信环境。表单不提交 shell 参数、Git 本地路径、任意远端或凭据；同一 request_id 重复提交不会产生重复任务。</p>
+
+  {% if form_error %}
+  <div class="form-error">[{{ form_error.code }}] {{ form_error.message }}{% if form_error.field %}（字段：{{ form_error.field }}）{% endif %}</div>
+  {% endif %}
+
+  <form method="post" action="{% url 'app:jobs' %}" id="job-form" class="form-grid">
+    {% csrf_token %}
+    <input type="hidden" name="request_id" value="{{ form_request_id }}">
+    <div>
+      <label for="job-kind">任务类型</label>
+      <select id="job-kind" name="kind" data-toggle-kind>
+        <option value="ANALYZE" {% if form_values.kind == 'ANALYZE' %}selected{% endif %}>ANALYZE 新建分析</option>
+        <option value="EXPORT" {% if form_values.kind == 'EXPORT' %}selected{% endif %}>EXPORT 导出快照产物</option>
+        <option value="HISTORY" {% if form_values.kind == 'HISTORY' %}selected{% endif %}>HISTORY 生成仓库历史</option>
+      </select>
+    </div>
+    <div data-when="ANALYZE">
+      <label for="job-repo">仓库（owner/name，小写）</label>
+      <input id="job-repo" name="repo" value="{{ form_values.repo|default:'' }}" placeholder="owner/name">
+    </div>
+    <div data-when="ANALYZE">
+      <label for="job-start">窗口起点（UTC ISO-8601）</label>
+      <input id="job-start" name="window_start" value="{{ form_values.window_start|default:'' }}" placeholder="2020-01-01T00:00:00Z">
+    </div>
+    <div data-when="ANALYZE">
+      <label for="job-end">窗口终点（UTC ISO-8601）</label>
+      <input id="job-end" name="window_end" value="{{ form_values.window_end|default:'' }}" placeholder="2020-04-01T00:00:00Z">
+    </div>
+    <div data-when="EXPORT HISTORY">
+      <label for="job-snapshot">关联快照</label>
+      <select id="job-snapshot" name="snapshot_id">
+        <option value="">— 选择快照 —</option>
+        {% for s in snapshots %}
+        <option value="{{ s.snapshot_id }}" {% if form_values.snapshot_id == s.snapshot_id %}selected{% endif %}>
+          {{ s.repo }} · {{ s.window_start|slice:":10" }}→{{ s.window_end|slice:":10" }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="align-self:end">
+      <button type="submit" id="job-submit">提交任务</button>
+    </div>
+  </form>
+  <p class="form-hint">结束时间必须晚于起点；profile 固定为 research。任务入队后由工作进程执行，页面可在任务详情查看进度与重试。</p>
+</section>
+
+<section class="card">
+  <h2>任务列表（{{ total }}）</h2>
+  {% if jobs %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>任务 ID</th><th>类型</th><th>仓库 / 快照</th><th>UTC 窗口</th><th>状态</th><th>阶段</th><th>进度</th><th>错误</th><th>创建时间</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+      {% for job in jobs %}
+        <tr>
+          <td><code>{{ job.job_id|slice:":8" }}</code></td>
+          <td>{{ job.kind }}</td>
+          <td>{% if job.repo %}{{ job.repo }}{% else %}{{ job.snapshot_id|slice:":8" }}{% endif %}</td>
+          <td>{% if job.window_start %}{{ job.window_start|slice:":10" }} → {{ job.window_end|slice:":10" }}{% else %}—{% endif %}</td>
+          <td><span class="badge state-{{ job.state }}">{{ job.state }}</span></td>
+          <td data-field="stage-step">{{ job.stage|default:"—" }}</td>
+          <td>{% if job.progress %}{{ job.progress.done }} / {{ job.progress.total }}（{{ job.progress.percent }}%）{% else %}—{% endif %}</td>
+          <td>{% if job.error %}<span class="badge danger">{{ job.error.code|default:"ERROR" }}</span> {{ job.error.message }}{% else %}—{% endif %}</td>
+          <td>{{ job.created_at|default:"—" }}</td>
+          <td><a href="{% url 'app:job-detail' job.job_id %}">详情 →</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <h3>暂无任务</h3>
+    <p>提交一个 ANALYZE / EXPORT / HISTORY 任务后，将在此列出状态与进度。</p>
+  </div>
+  {% endif %}
+</section>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var kindSel = document.querySelector("[data-toggle-kind]");
+    function syncFields() {
+      var kind = kindSel.value;
+      document.querySelectorAll("[data-when]").forEach(function (field) {
+        var kinds = field.getAttribute("data-when").split(/\s+/);
+        field.style.display = kinds.indexOf(kind) >= 0 ? "" : "none";
+      });
+    }
+    kindSel.addEventListener("change", syncFields);
+    syncFields();
+
+    var form = document.getElementById("job-form");
+    form.addEventListener("submit", function () {
+      var btn = document.getElementById("job-submit");
+      btn.disabled = true;
+      btn.textContent = "提交中…";
+    });
+  });
+</script>
+{% endblock %}

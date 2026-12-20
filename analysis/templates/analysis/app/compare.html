@@ -1,0 +1,102 @@
+{% extends "analysis/app/base.html" %}
+{% block title %}仓库对比 · PyRepoInsight{% endblock %}
+{% block content %}
+
+<section class="card">
+  <h2>仓库并排对比</h2>
+  <p class="hint">勾选至少两个快照进行比较；窗口、协议、来源与历史完整性由网关校验。单指标不可用时展示原因，不记 0。</p>
+  <form method="get" action="{% url 'app:compare' %}">
+    <div class="form-grid">
+      {% for s in snapshots %}
+      <label style="display:flex;gap:8px;align-items:center">
+        <input type="checkbox" name="snapshot" value="{{ s.snapshot_id }}" {% if s.snapshot_id in selected %}checked{% endif %}>
+        <span><code>{{ s.repo }}</code> · {{ s.window_start|slice:":10" }}→{{ s.window_end|slice:":10" }} · {{ s.source }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    <div style="margin-top:12px"><button type="submit" class="secondary">比较所选快照</button></div>
+  </form>
+</section>
+
+{% if error %}
+<div class="error-box">
+  <div class="code">{{ error.code }}</div>
+  <p class="msg">{{ error.message }}</p>
+  <p class="form-hint">参与快照协议 / 窗口 / 来源不一致，或历史缺失 / 不完整时会拒绝整次比较；请更换快照后重试。</p>
+</div>
+{% endif %}
+
+{% if result %}
+<section class="card">
+  <h2>比较结果</h2>
+  <div class="meta-grid">
+    <div class="item"><div class="k">协议摘要</div><div><code>{{ result.protocol_digest|default:"—" }}</code></div></div>
+    <div class="item"><div class="k">参与快照数</div><div>{{ result.rows|length }}</div></div>
+    <div class="item"><div class="k">协议版本</div><div>{{ result.protocol.history_rule|default:"—" }} · {{ result.protocol.compare_protocol|default:"—" }}</div></div>
+  </div>
+  {% if result.warnings %}
+  <ul class="warnings">{% for w in result.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if result.reasons %}
+  <ul class="warnings">{% for r in result.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>指标并排表</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>指标（单位）</th>
+          {% for cell in metric_rows.0.cells %}<th>{{ cell.repo }}<br><span class="form-hint">{{ cell.source }} · {{ cell.window_start|slice:":10" }}→{{ cell.window_end|slice:":10" }}</span></th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+      {% for metric in metric_rows %}
+        <tr>
+          <td>{{ metric.label }}<br><span class="form-hint">单位：{{ metric.unit|default:"—" }}</span></td>
+          {% for cell in metric.cells %}
+            <td class="num">
+              {% if cell.available and cell.value is not None %}
+                {{ cell.value }}
+                {% if cell.n is not None %}<div class="form-hint">n={{ cell.n }}{% if cell.numerator is not None %} · {{ cell.numerator }}/{{ cell.denominator }}{% endif %}</div>{% endif %}
+              {% else %}
+                —（{{ cell.reason|default:"不可用" }}）
+              {% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin:16px 0 8px">快照对照</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>仓库</th><th>来源</th><th>窗口</th><th>锚点</th><th>历史版本</th><th>F05 版本</th><th>样本提示</th></tr></thead>
+      <tbody>
+      {% for row in result.rows %}
+        <tr>
+          <td><code>{{ row.repo }}</code></td>
+          <td>{{ row.source }}</td>
+          <td>{{ row.window_start }} → {{ row.window_end }}</td>
+          <td><code>{{ row.anchor|slice:":8" }}</code></td>
+          <td>{{ row.history_version|default:"—" }}</td>
+          <td>{{ row.f05_rule_version|default:"—" }}</td>
+          <td class="form-hint">{{ row.sample_warning|default:"—" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% elif not error %}
+<div class="empty">
+  <h3>尚未选择快照</h3>
+  <p>勾选两个或以上快照后并排比较；不同窗口、协议或来源的快照将被拒绝并给出原因。</p>
+</div>
+{% endif %}
+
+{% endblock %}

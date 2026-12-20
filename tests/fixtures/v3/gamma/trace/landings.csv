@@ -1,0 +1,2 @@
+pr,base_sha,head_sha,merge_strategy,verification_method,scope_status,landed_commits,error_reason
+41,0d55330a802b2cae6671438d665c8799840853c5,382b6e8b0350b0d0e2ba9d95939781bc0d997e51,SQUASH,SQUASH_SINGLE_PARENT_PR_MESSAGE,CONFIRMED,60204c88b4b926b0850e99ed3adfbefa0abf8992,

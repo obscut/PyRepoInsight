@@ -1,0 +1,3 @@
+sha,first_parent,committed_at_utc,month,is_merge,strict_bug
+60204c88b4b926b0850e99ed3adfbefa0abf8992,26064af4f7958cfc474d63c427f9325dc91cdcd6,2020-02-14T10:00:00Z,2020-02,no,no
+83afed601cfd7b37fb94123e94551719e20a1b70,60204c88b4b926b0850e99ed3adfbefa0abf8992,2020-04-02T10:00:00Z,2020-04,no,no

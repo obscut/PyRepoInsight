@@ -1,0 +1,66 @@
+{
+  "anchor": "3333333333333333333333333333333333333333",
+  "completeness": {
+    "affected_metrics": [],
+    "commits_completed": true,
+    "diffs_completed": true,
+    "missing_objects": [],
+    "reasons": []
+  },
+  "gaps": [],
+  "git_version": "git version 2.55.0",
+  "history_rule": "history-1",
+  "input_digest": "13711f101102a545757d5d91cfcec2ac79936c4f950136c8909fd9cd0175e5e0",
+  "metrics": {
+    "bugs_per_100_landings": {
+      "available": false,
+      "denominator": 0,
+      "note": "缺少 F05 研究结果，无法确定严格标签 Bug 合格 PR 落地集合；分母 0 且分子范围不明，记为 null。",
+      "numerator": null,
+      "reason": "F05_UNAVAILABLE",
+      "unit": "per_100_landings",
+      "value": null
+    }
+  },
+  "protocol": {
+    "compare_protocol": "compare-1",
+    "file_category_rule": "file-category-1",
+    "first_parent": true,
+    "group_definition": "BUG_FIX|FEATURE strict-label primary; others excluded",
+    "history_rule": "history-1",
+    "rename_threshold": 50,
+    "time_field": "committer_date_utc",
+    "versions": {
+      "f03": "F03/1.4",
+      "f04": "F04/1.1",
+      "f05": "F05/1.2",
+      "stats_method": "F05-stats-3"
+    },
+    "window_end": "2020-04-01T00:00:00Z",
+    "window_start": "2020-01-01T00:00:00Z"
+  },
+  "protocol_digest": "0ffb7aa21cc94fcd67d81d8a4820c091f572605f190c1322c15e195244207b51",
+  "repo": "fixture/empty",
+  "schema": "F06-history-1",
+  "source": {
+    "change_run": 3,
+    "collection_run": 3,
+    "trace_run": 3
+  },
+  "totals": {
+    "added": 0,
+    "binary_files_not_counted": 0,
+    "binary_touches": 0,
+    "commits": 0,
+    "deleted": 0,
+    "merges": 0,
+    "months": 3,
+    "paths": 0,
+    "text_churn": 0,
+    "touches": 0
+  },
+  "window": {
+    "end": "2020-04-01T00:00:00Z",
+    "start": "2020-01-01T00:00:00Z"
+  }
+}

@@ -1,15 +1,101 @@
 name: checks
+
 on: [push, pull_request]
+
 permissions:
   contents: read
+
 jobs:
-  test:
+  # 跨平台 Python 核心检查（Ubuntu）
+  core:
     runs-on: ubuntu-latest
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings
+      PYTHONUTF8: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: python -m pip install -r requirements.txt
-      - run: python manage.py makemigrations --check --dry-run
-      - run: python -m pytest -q
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Python dependency consistency
+        run: python -m pip check
+
+      - name: Django system check (config.settings)
+        run: python manage.py check
+
+      - name: Django system check (config.demo_settings)
+        run: python manage.py check --settings=config.demo_settings
+
+      - name: Migrations drift check
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Empty-database migration (0001..0011)
+        run: |
+          python manage.py migrate --noinput
+          python - <<'PY'
+          import sqlite3
+          conn = sqlite3.connect("qwerty.sqlite3")
+          names = [r[0] for r in conn.execute(
+              "select name from django_migrations where app='analysis' order by name")]
+          assert names and names[0] == "0001_initial", names[:3]
+          assert names[-1] == "0011_f08_snapshots_jobs", names[-3:]
+          assert len(names) == 11, len(names)
+          print("analysis migrations:", len(names), names[-1])
+          PY
+
+      - name: Demo environment (migrate + 5 fixtures + demo_check)
+        env:
+          DJANGO_SETTINGS_MODULE: config.demo_settings
+        run: |
+          python manage.py migrate --noinput
+          for name in normal normal-peer empty partial gamma; do
+            python manage.py register_snapshot --fixture "$name"
+          done
+          python scripts/demo_check.py
+
+      - name: Release whitelist audit
+        run: python scripts/audit_release.py
+
+      - name: Deterministic package build
+        run: python scripts/build_release.py --out dist/ci-check
+
+      - name: Full test suite (offline; live deselected)
+        run: python -m pytest -q
+
+  # Windows：验证 PowerShell 安装 / 启停脚本、打包与独立解包验收（R01–R06、R09）
+  windows-scripts:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Check PowerShell syntax (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          foreach ($f in @('setup.ps1','start.ps1','stop.ps1')) {
+            $tokens = $null; $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile("scripts\$f", [ref]$tokens, [ref]$errors)
+            if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
+          }
+          Write-Host "PowerShell 5.1 parse OK"
+
+      - name: Build release package
+        run: python scripts/build_release.py --out dist/ci-win
+
+      - name: Independent unpack acceptance (R01-R06, R09)
+        shell: pwsh
+        run: |
+          # 包名取自上一步构建记录，避免版本升级后硬编码路径失效
+          $record = Get-Content "dist/ci-win/release-checks.json" -Raw | ConvertFrom-Json
+          python scripts/smoke_release.py --package "dist/ci-win/$($record.package)" --evidence "dist/ci-win/release-checks.json" --checks R01,R02,R03,R04,R05,R06,R09

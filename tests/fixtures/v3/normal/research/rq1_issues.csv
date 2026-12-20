@@ -1,0 +1,7 @@
+issue,pr,classification,source,sample_set,has_a_edge,reason,basis
+101,11,BUG_FIX,LABEL,STRICT_LABEL,yes,,"{""source"":""label"",""value"":""BUG_FIX""}"
+102,12,BUG_FIX,LABEL,STRICT_LABEL,yes,,"{""source"":""label"",""value"":""BUG_FIX""}"
+103,13,FEATURE,LABEL,STRICT_LABEL,yes,,"{""source"":""label"",""value"":""FEATURE""}"
+104,14,BUG_FIX,BUG_FIX,MANUAL_REVIEW,no,,"{""grade"":""B"",""source"":""edge""}"
+105,15,UNCLASSIFIED,UNCLASSIFIED,MANUAL_REVIEW,no,,"{""grade"":""C"",""source"":""edge""}"
+106,16,MIXED,MIXED,MANUAL_REVIEW,no,关闭引用与标签分类冲突（已撤销）,"{""grade"":""CONFLICT"",""source"":""edge""}"

@@ -1,0 +1,74 @@
+{
+  "before_snapshot": {
+    "files": 1,
+    "files_detail": [
+      {
+        "path": "partial/mod.py",
+        "pr": 31,
+        "reason": "OK"
+      }
+    ],
+    "reasons": {
+      "OK": 1
+    },
+    "scope": "PRODUCTION",
+    "valid": 1,
+    "validity_rate": 1.0
+  },
+  "collection_run": 4,
+  "counts": {
+    "added_functions": 0,
+    "added_lines": 5,
+    "ast_error_files": 0,
+    "binary_files": 0,
+    "changed_functions": 1,
+    "changesets": 1,
+    "changesets_failed": 0,
+    "churn": 6,
+    "deleted_functions": 0,
+    "deleted_lines": 1,
+    "file_categories": {
+      "CONFIGURATION": 0,
+      "DOCUMENTATION": 0,
+      "PRODUCTION": 1,
+      "TEST": 1
+    },
+    "files": 2,
+    "functions": 1,
+    "issues_mapped": 1,
+    "logic_changed_functions": 1,
+    "matched_functions": 1,
+    "modified_functions": 1,
+    "non_python_files": 0,
+    "other_churn": 0,
+    "other_files": 0,
+    "production_changed_functions": 1,
+    "production_churn": 4,
+    "production_files": 1,
+    "read_error_files": 0,
+    "renamed_functions": 0,
+    "test_changed_functions": 0,
+    "test_churn": 2,
+    "test_files": 1,
+    "total_churn": 6,
+    "total_files": 2,
+    "unchanged_functions": 0,
+    "unmatched_functions": 0
+  },
+  "f03_rule_version": "F03/1.4",
+  "failures": [],
+  "git_anchor_sha": "4444444444444444444444444444444444444444",
+  "input_digest": "7e165394cc4ac0f3aed1d58e840884c3a3c38d4dd14b624ba8efdee512567ce7",
+  "rejections": [],
+  "repository": "fixture/partial",
+  "rule_version": "F04/1.1",
+  "schema": "F04-summary-2",
+  "skipped": [],
+  "state": "SUCCESS",
+  "tool_versions": {
+    "python": "3.13.15",
+    "radon": "6.0.1"
+  },
+  "trace_run": 4,
+  "unmatched_function_rows": []
+}

@@ -1,0 +1,7 @@
+category,key,reason
+grade,issue#104-pr#14,等级 B 非 A 级直接关联
+classification,issue#104-pr#14,分类来源 KEYWORD_FALLBACK，不进主分组
+grade,issue#105-pr#15,等级 C 非 A 级直接关联
+landing_status,issue#105-pr#15,落地状态 REJECTED
+grade,issue#106-pr#16,证据冲突 CONFLICT
+mixed,issue#106-pr#16,混合分类 MIXED，需人工复核

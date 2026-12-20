@@ -1,0 +1,6 @@
+path,category,commit_count,text_churn,binary_count,last_commit_at
+alpha/core.py,PRODUCTION,3,10,0,2020-03-05T08:15:00Z
+tests/test_core.py,TEST,1,4,0,2020-01-20T10:30:00Z
+README.md,DOCUMENTATION,1,3,0,2020-03-18T14:45:00Z
+alpha/util.py,PRODUCTION,1,0,0,2020-03-05T08:15:00Z
+assets/logo.png,OTHER,1,,1,2020-03-18T14:45:00Z

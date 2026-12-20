@@ -1,0 +1,70 @@
+{
+  "anchor": "2222222222222222222222222222222222222222",
+  "completeness": {
+    "affected_metrics": [],
+    "commits_completed": true,
+    "diffs_completed": true,
+    "missing_objects": [],
+    "reasons": []
+  },
+  "gaps": [],
+  "git_version": "git version 2.55.0",
+  "history_rule": "history-1",
+  "input_digest": "d14bbeb0f773fce434579c2eaed89947cfa935cf5d5538ba3e3495507d765913",
+  "metrics": {
+    "bugs_per_100_landings": {
+      "available": true,
+      "denominator": 2,
+      "note": "100 × 严格标签 BUG_FIX 合格 PR 已核验落地 SHA 与窗口第一父集合交集去重数 / 窗口第一父提交去重数；不受生产文件过滤。",
+      "numerator": 1,
+      "reason": "OK",
+      "scope": "all_first_parent_commits",
+      "strict_bug_prs": [
+        21
+      ],
+      "unit": "per_100_landings",
+      "value": 50.0
+    }
+  },
+  "protocol": {
+    "compare_protocol": "compare-1",
+    "file_category_rule": "file-category-1",
+    "first_parent": true,
+    "group_definition": "BUG_FIX|FEATURE strict-label primary; others excluded",
+    "history_rule": "history-1",
+    "rename_threshold": 50,
+    "time_field": "committer_date_utc",
+    "versions": {
+      "f03": "F03/1.4",
+      "f04": "F04/1.1",
+      "f05": "F05/1.2",
+      "stats_method": "F05-stats-3"
+    },
+    "window_end": "2020-04-01T00:00:00Z",
+    "window_start": "2020-01-01T00:00:00Z"
+  },
+  "protocol_digest": "0ffb7aa21cc94fcd67d81d8a4820c091f572605f190c1322c15e195244207b51",
+  "repo": "fixture/beta",
+  "schema": "F06-history-1",
+  "source": {
+    "change_run": 2,
+    "collection_run": 2,
+    "trace_run": 2
+  },
+  "totals": {
+    "added": 16,
+    "binary_files_not_counted": 0,
+    "binary_touches": 0,
+    "commits": 2,
+    "deleted": 3,
+    "merges": 0,
+    "months": 3,
+    "paths": 4,
+    "text_churn": 19,
+    "touches": 4
+  },
+  "window": {
+    "end": "2020-04-01T00:00:00Z",
+    "start": "2020-01-01T00:00:00Z"
+  }
+}

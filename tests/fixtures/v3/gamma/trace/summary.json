@@ -1,0 +1,112 @@
+{
+  "audit": {
+    "bug_sample": [],
+    "correct_count": null,
+    "feature_sample": [],
+    "notes": "",
+    "reviewer": "",
+    "sample_count": 0
+  },
+  "collection_run": 5,
+  "counts": {
+    "edges": 1,
+    "exclusions": 0,
+    "f04_input": 1,
+    "gaps": 0,
+    "grade_a": 1,
+    "grade_b": 0,
+    "grade_c": 0,
+    "grade_conflict": 0,
+    "grade_unknown": 0,
+    "landings": 1,
+    "landings_confirmed": 1
+  },
+  "evidence_audit": {
+    "b_with_confirmed_landing": 0,
+    "closures_with_commit_id": 0,
+    "issues_with_closing_event_link": 0,
+    "observed_issue_closures": 0
+  },
+  "evidence_manifest_sha256": "c74f0b54540eb686ba9da781f3089072f4881a488be744629e30343df44ed3d5",
+  "f04_input": [
+    {
+      "after_sha": "da47b14b4a9c8db88ee7efac076decd90aafb5c1",
+      "base_sha": "0d55330a802b2cae6671438d665c8799840853c5",
+      "before_sha": "c91a93f162244e76a8265b3bb62649dedc9a563b",
+      "classification": "FEATURE",
+      "evidence": [
+        {
+          "locator_hash": "3ab23bececb54887eccfba463266651f4e39d821",
+          "source_key": "cb5e3c173eb5146d95807e8efe92899012a4c212",
+          "source_stream": "fixture",
+          "type": "BODY_REFERENCE"
+        },
+        {
+          "locator_hash": "4812a16e1bf00d732e42715d6f8a6d8afd99ee6c",
+          "source_key": "975eb378f10ab12841b29bc572b773a663deeba2",
+          "source_stream": "fixture",
+          "type": "CLOSED_BY_PR_REF"
+        },
+        {
+          "locator_hash": "4244d1829d586ed7276b452ff00e351a221d7497",
+          "source_key": "c0595c6a4462dec65dce6ac18244e64cdea453f9",
+          "source_stream": "fixture",
+          "type": "CLOSER_PR"
+        },
+        {
+          "locator_hash": "8cabb2e303274211b252e6b62215f124786d9de0",
+          "source_key": "5f05428afcc6a9c6da0f703ea9047ede012ab6ff",
+          "source_stream": "fixture",
+          "type": "CLOSING_ISSUES_REF"
+        },
+        {
+          "locator_hash": "c07483baf89d2632fb5e8af431c9d6162eefa0a9",
+          "source_key": "6a399c42d1e084f4c31016063785691981fe3b14",
+          "source_stream": "fixture",
+          "type": "LABEL"
+        }
+      ],
+      "head_sha": "382b6e8b0350b0d0e2ba9d95939781bc0d997e51",
+      "issue": 401,
+      "issues": [
+        401
+      ],
+      "landed_commits": [
+        "60204c88b4b926b0850e99ed3adfbefa0abf8992"
+      ],
+      "pr": 41,
+      "repository": "fixture/gamma",
+      "verification_method": "SQUASH_SINGLE_PARENT_PR_MESSAGE"
+    }
+  ],
+  "gaps": {
+    "cross_repo_references": [],
+    "fork_deleted_prs": [],
+    "missing_closing_events": [],
+    "missing_referenced_objects": [],
+    "out_of_window_prs": [],
+    "targetless_events": [],
+    "unowned_references": []
+  },
+  "git_anchor_sha": "5555555555555555555555555555555555555555",
+  "manifest_sha256": "35f9ba064f2a35e17ef99a16ee6fc9ae65eb22e6791ee8e9d69d0edcf75797a5",
+  "mode": "RESEARCH",
+  "repository": "fixture/gamma",
+  "rq1": {
+    "coverage": 1.0,
+    "coverage_reported": true,
+    "denominator": 1,
+    "keyword_fallback": {
+      "coverage": null,
+      "coverage_reported": false,
+      "denominator": 0,
+      "numerator": 0
+    },
+    "manual_review_count": 0,
+    "numerator": 1,
+    "sample_set": "STRICT_LABEL"
+  },
+  "rule_version": "F03/1.4",
+  "schema": "F03-summary-1",
+  "trace_run": 5
+}

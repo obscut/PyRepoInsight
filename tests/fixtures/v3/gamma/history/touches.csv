@@ -1,0 +1,3 @@
+sha,path,old_path,status,category,binary,added,deleted
+60204c88b4b926b0850e99ed3adfbefa0abf8992,gamma/stream.py,,M,PRODUCTION,no,6,3
+83afed601cfd7b37fb94123e94551719e20a1b70,gamma/stream.py,,M,PRODUCTION,no,1,1

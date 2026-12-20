@@ -1,0 +1,13 @@
+{% extends "analysis/app/base.html" %}
+{% block title %}错误 · PyRepoInsight{% endblock %}
+{% block content %}
+<div class="error-box">
+  <div class="code">{{ error.code }}</div>
+  <p class="msg">{{ error.message }}</p>
+  {% if error.field %}<p class="form-hint">字段：{{ error.field }}</p>{% endif %}
+  <p class="form-hint">
+    <a href="{% url 'app:overview' %}">返回总览</a> ·
+    <a href="{% url 'app:repos' %}">查看快照列表</a>
+  </p>
+</div>
+{% endblock %}

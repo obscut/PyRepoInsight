@@ -1,0 +1,154 @@
+{% extends "analysis/app/base.html" %}
+{% block title %}代码分析 · PyRepoInsight{% endblock %}
+{% block content %}
+
+{% include "analysis/app/partials/snapshot_meta.html" %}
+
+<section class="card">
+  <h2>代码分析</h2>
+  <nav class="legend" aria-label="区块切换">
+    {% for opt, url in section_urls.items %}
+      <a class="badge {% if section == opt %}ok{% else %}muted{% endif %}" href="{{ url }}">{{ opt }}</a>
+    {% endfor %}
+  </nav>
+
+  <form method="get" action="" class="form-grid" style="margin-top:14px">
+    <input type="hidden" name="section" value="{{ section }}">
+    <div><label for="f-pr">PR 号</label><input id="f-pr" name="pr" value="{{ filters.pr|default:'' }}"></div>
+    {% if section == 'files' %}
+    <div>
+      <label for="f-cat">文件分类</label>
+      <select id="f-cat" name="file_category">
+        <option value="">全部</option>
+        {% for c in file_categories %}<option value="{{ c }}" {% if filters.file_category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="f-ctype">变更类型</label>
+      <select id="f-ctype" name="change_type">
+        <option value="">全部</option>
+        {% for c in file_change_types %}<option value="{{ c }}" {% if filters.change_type == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div><label for="f-path">路径包含</label><input id="f-path" name="path" value="{{ filters.path|default:'' }}"></div>
+    {% endif %}
+    {% if section == 'functions' %}
+    <div><label for="f-path">路径包含</label><input id="f-path" name="path" value="{{ filters.path|default:'' }}"></div>
+    <div>
+      <label for="f-ftype">变更类型</label>
+      <select id="f-ftype" name="change_type">
+        <option value="">全部</option>
+        {% for c in func_change_types %}<option value="{{ c }}" {% if filters.change_type == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="f-match">配对方式</label>
+      <select id="f-match" name="match_method">
+        <option value="">全部</option>
+        {% for m in match_methods %}<option value="{{ m }}" {% if filters.match_method == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    {% if section == 'changesets' %}
+    <div><label for="f-strategy">合并策略</label><input id="f-strategy" name="merge_strategy" value="{{ filters.merge_strategy|default:'' }}"></div>
+    {% endif %}
+    <div style="align-self:end"><button type="submit" class="secondary">筛选</button></div>
+  </form>
+  <p class="hint">服务端分页；函数 / 文件全量不发送到浏览器。未匹配侧为空，缺失指标显示“—”，不补 0。</p>
+</section>
+
+{% if rows.items %}
+{% if section == 'changesets' %}
+<div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>PR</th><th>关联 Issue</th><th>合并策略</th><th class="num">文件</th><th class="num">增 / 删行</th><th class="num">churn</th>
+      <th class="num">函数（已配对）</th><th class="num">生产文件 / churn</th><th class="num">测试文件 / churn</th><th class="num">其他文件 / churn</th><th>落地提交</th><th>错误</th>
+    </tr></thead>
+    <tbody>
+    {% for row in rows.items %}
+      <tr>
+        <td><code>#{{ row.pr }}</code></td>
+        <td>{{ row.issue_numbers|default:"—" }}</td>
+        <td>{{ row.merge_strategy|default:"—" }}</td>
+        <td class="num">{{ row.changed_files|default:"—" }}</td>
+        <td class="num">{{ row.added_lines|default:"—" }} / {{ row.deleted_lines|default:"—" }}</td>
+        <td class="num">{{ row.churn|default:"—" }}</td>
+        <td class="num">{{ row.changed_functions|default:"—" }}（{{ row.matched_functions|default:"—" }}）</td>
+        <td class="num">{{ row.production_files|default:"—" }} / {{ row.production_churn|default:"—" }}</td>
+        <td class="num">{{ row.test_files|default:"—" }} / {{ row.test_churn|default:"—" }}</td>
+        <td class="num">{{ row.other_files|default:"—" }} / {{ row.other_churn|default:"—" }}</td>
+        <td>{% for c in row.landed_commits_list %}<code>{{ c|slice:":8" }}</code> {% endfor %}</td>
+        <td>{{ row.error_reason|default:"—" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% elif section == 'files' %}
+<div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>PR</th><th>路径（旧 → 新）</th><th>分类</th><th>变更类型</th><th class="num">增 / 删行</th>
+      <th class="num">LOC 前 → 后</th><th class="num">SLOC 前 → 后</th><th class="num">最大块 CC 前 → 后</th><th>状态 / 原因</th>
+    </tr></thead>
+    <tbody>
+    {% for row in rows.items %}
+      <tr>
+        <td><code>#{{ row.pr }}</code></td>
+        <td>
+          {% if row.old_path %}<code>{{ row.old_path }}</code> → {% endif %}<code>{{ row.path }}</code>
+        </td>
+        <td><span class="badge muted">{{ row.file_category }}</span></td>
+        <td>{{ row.change_type }}</td>
+        <td class="num">{{ row.added_lines|default:"—" }} / {{ row.deleted_lines|default:"—" }}</td>
+        <td class="num">{{ row.before_loc|default:"—" }} → {{ row.after_loc|default:"—" }}</td>
+        <td class="num">{{ row.before_sloc|default:"—" }} → {{ row.after_sloc|default:"—" }}</td>
+        <td class="num">{{ row.before_max_block_cc|default:"—" }} → {{ row.before_max_function_cc|default:"—" }}</td>
+        <td>{{ row.analysis_status|default:"—" }}{% if row.failure_reason %}<div class="form-hint">{{ row.failure_reason }}</div>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% else %}
+<div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>PR</th><th>路径</th><th>函数</th><th>变更类型</th><th>配对</th><th>文本 / 逻辑变更</th>
+      <th class="num">CC 前 → 后（Δ）</th><th class="num">LOC 前 → 后（Δ）</th><th>未匹配原因</th>
+    </tr></thead>
+    <tbody>
+    {% for row in rows.items %}
+      <tr>
+        <td><code>#{{ row.pr }}</code></td>
+        <td><code>{{ row.path }}</code></td>
+        <td><code>{{ row.qualified_name }}</code></td>
+        <td>{{ row.change_type }}</td>
+        <td>{{ row.match_method|default:"—" }}</td>
+        <td>{% if row.text_changed is not None %}{{ row.text_changed|yesno:"是,否" }}{% else %}—{% endif %} / {% if row.logic_changed is not None %}{{ row.logic_changed|yesno:"是,否" }}{% else %}—{% endif %}</td>
+        <td class="num">{{ row.before_cc|default:"—" }} → {{ row.after_cc|default:"—" }}（{{ row.delta_cc|default:"—" }}）</td>
+        <td class="num">{{ row.before_loc|default:"—" }} → {{ row.after_loc|default:"—" }}（{{ row.delta_loc|default:"—" }}）</td>
+        <td>{{ row.unmatched_reason|default:"—" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="pager">
+  {% if page_urls.prev %}<a href="{{ page_urls.prev }}">上一页</a>{% else %}<a class="disabled">上一页</a>{% endif %}
+  <span>第 {{ rows.page }} 页 / 共 {{ rows.total }} 条（每页 {{ rows.size }}）</span>
+  {% if page_urls.next %}<a href="{{ page_urls.next }}">下一页</a>{% else %}<a class="disabled">下一页</a>{% endif %}
+</div>
+{% else %}
+<div class="empty">
+  <h3>没有匹配的记录</h3>
+  <p>调整筛选条件；若该快照缺少对应 F04 区块，页面会给出明确不可用提示。</p>
+</div>
+{% endif %}
+
+{% endblock %}

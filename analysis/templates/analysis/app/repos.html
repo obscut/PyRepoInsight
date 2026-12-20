@@ -1,0 +1,69 @@
+{% extends "analysis/app/base.html" %}
+{% block title %}仓库管理 · PyRepoInsight{% endblock %}
+{% block content %}
+
+<section class="card">
+  <h2>仓库与快照</h2>
+  <form method="get" action="{% url 'app:repos' %}" class="form-grid">
+    <div>
+      <label for="repo-select">按仓库筛选</label>
+      <select id="repo-select" name="repo" onchange="this.form.submit()">
+        <option value="">全部仓库</option>
+        {% for r in repos_seen %}
+        <option value="{{ r }}" {% if r == repo %}selected{% endif %}>{{ r }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-hint" style="align-self:end">
+      共 {{ total }} 个快照；同一仓库不同窗口的快照在详情页独立切换。
+    </div>
+  </form>
+</section>
+
+{% if snapshots %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>仓库</th><th>UTC 窗口</th><th>来源</th><th>运行号（采/追/变）</th>
+        <th>规则版本</th><th>资格等级</th><th>主统计</th><th>历史版本</th><th>可用区块</th><th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for s in snapshots %}
+      <tr>
+        <td><code>{{ s.repo }}</code></td>
+        <td>{{ s.window_start|slice:":10" }} → {{ s.window_end|slice:":10" }}</td>
+        <td><span class="badge muted">{{ s.source }}</span></td>
+        <td>{{ s.collection_run }} / {{ s.trace_run }} / {{ s.change_run }}</td>
+        <td>{{ s.f03_rule_version }} · {{ s.f04_rule_version }} · {{ s.f05_rule_version }}</td>
+        <td>{% if s.tier %}<span class="badge warn">{{ s.tier }}</span>{% else %}<span class="badge muted">未评定</span>{% endif %}</td>
+        <td>{% if s.main_statistics_allowed %}<span class="badge ok">已获批</span>{% else %}<span class="badge muted">未获批</span>{% endif %}</td>
+        <td>{{ s.history_version|default:"—" }}</td>
+        <td>
+          {% for b in s.available_sections %}<span class="badge ok">{{ b }}</span> {% endfor %}
+          {% if 'trace' not in s.available_sections %}<span class="badge muted" title="该区块未生成">trace · 缺失</span>{% endif %}
+          {% if 'changes' not in s.available_sections %}<span class="badge muted" title="该区块未生成">changes · 缺失</span>{% endif %}
+          {% if 'research' not in s.available_sections %}<span class="badge muted" title="该区块未生成">research · 缺失</span>{% endif %}
+          {% if 'history' not in s.available_sections %}<span class="badge muted" title="该区块未生成">history · 缺失</span>{% endif %}
+        </td>
+        <td><a href="{% url 'app:snapshot-detail' s.snapshot_id %}">打开总览 →</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="pager">
+  {% if page_urls.prev %}<a href="{{ page_urls.prev }}">上一页</a>{% else %}<a class="disabled">上一页</a>{% endif %}
+  <span>第 {{ page }} 页 / 共 {{ total }} 条</span>
+  {% if page_urls.next %}<a href="{{ page_urls.next }}">下一页</a>{% else %}<a class="disabled">下一页</a>{% endif %}
+</div>
+{% else %}
+<div class="empty">
+  <h3>没有匹配的快照</h3>
+  <p>调整仓库筛选，或在 <a href="{% url 'app:jobs' %}">采集任务</a> 中新建分析。</p>
+</div>
+{% endif %}
+
+{% endblock %}

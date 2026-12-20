@@ -1,0 +1,9 @@
+pr,path,old_path,change_type,file_category,before_sha,after_sha,added_lines,deleted_lines,before_loc,after_loc,before_sloc,after_sloc,before_max_block_cc,before_max_function_cc,analysis_status,failure_reason
+11,alpha/core.py,,MODIFIED,PRODUCTION,014210237d9ef67bd6935c96a8a77361627214d3,4d3359e00850c8d9d10cf810494926e781bc6644,2,1,120,121,90,91,6,6,OK,
+11,tests/test_core.py,,MODIFIED,TEST,0085d77e390bef9030e024dfba2cb1145270d5da,96071e1f4ec6f340b75efe4571c6c868d914276a,4,0,50,54,40,44,2,2,OK,
+12,alpha/util.py,,MODIFIED,PRODUCTION,271b618a3f4cf936a9aa6d7ece6ae2815db3afe0,a7e1f5a70363fdb5a6d682295ad4dbe8c1606658,3,2,80,81,60,61,4,4,OK,
+12,alpha/new_mod.py,,ADDED,PRODUCTION,8af51b9074d269c77b72c7ddd5d187f3dbd48e4c,7906bfa15384bab263b6cdc30f37d964fceefca8,12,0,,12,,9,,,OK,
+12,README.md,,MODIFIED,DOCUMENTATION,51c4000ef583398c34ee964ac7ea75eba99a9277,0961bf973650a5f7374a30b2f09849b6ebcf53a2,2,0,,,,,,,SKIPPED_NON_PYTHON,非 Python 文件，保留 diff 统计（LOC 增删）跳过 AST
+13,alpha/feature.py,,MODIFIED,PRODUCTION,81db8970034af30f078aa22e0e396943bd8ad5ca,4ea8bdd2943dae006d7cec353bac809a2082112d,5,4,40,41,30,31,5,5,OK,
+13,tests/test_feature.py,,MODIFIED,TEST,a61403390e9457b5609c188cd99c2ec46155a10e,5622f5d7344f6f713ca1a2610f1bff8a802af257,6,1,30,35,24,28,2,2,OK,
+13,setup.cfg,,NON_PYTHON,CONFIGURATION,f131b647d0b4b5d37e3818f948a7fe06709f2911,436cdd638c4475e2256d9604ce90327b8a6b001a,1,0,,,,,,,SKIPPED_NON_PYTHON,非 Python 文件，保留 diff 统计（LOC 增删）跳过 AST

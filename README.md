@@ -1,32 +1,207 @@
 # PyRepoInsight
 
-面向 Python 开源项目的仓库演化与缺陷修复分析平台 · 3.0 设计基线 / 离线验证版
+Python 开源项目演化与缺陷修复分析系统 · Django + SQLite · V3.0 工程交付版
 
-**从这里开始**　[3.0 架构基线](docs/v3-baseline.md) · [3.0 功能技术约束](docs/v3-contracts.md)
- migrate
-& $p -m pytest -q
-if (!(Test-Path data/sample.json)) { & $p demo.py }
-& $p manage.py analyze data/demo data/sample.json
-& $p manage.py runserver 127.0.0.1:8000
+PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提交 / 代码差异与本地 Git 历史，
+形成**可追溯、可冻结、可导出、可独立复算**的分析快照：从缺陷关联（Issue ↔ PR ↔ 落地提交）、
+代码变更与复杂度度量，到文件/函数/PR 级研究样本与分组统计，再到历史版本与多仓对比。
+
+> 当前离线样例为**脱敏合成夹具（FIXTURE）**，不代表真实仓库统计结论；真实采集需要自备 GitHub Token 并联网。
+>
+> 当前发布版本：**`v3.0.0-rc.2`**。验收记录见 [F09 验收记录](docs/F09-acceptance.md)；源码包、`SHA256SUMS` 与对外脱敏验收记录位于 `dist/v3.0.0-rc.2/`。
+
+## 项目功能
+
+| 模块 | 能力 |
+|---|---|
+| 采集与证据（F02） | GitHub 列表 / PR / 提交 / Compare 采集、原始响应回放、证据补采、采集清单与回执 |
+| 缺陷追踪（F03） | Issue ↔ PR ↔ 落地提交三条链路、证据分级（A/B/C…）、排除规则与诊断视图 |
+| 代码变更（F04） | AST 变更匹配（函数新增/修改/未变）、文件分层、复杂度/维护性指数（radon） |
+| 研究数据集（F05） | PR / 文件 / 函数三种单位样本、RQ1–RQ3 指标、分组统计与资格等级（`main_statistics_allowed` 不放宽） |
+| 历史分析（F06） | 第一父链历史版本、每百次落地严格标签 Bug 提交数、热点文件、多仓并排比较 |
+| Web 操作台（F07） | `/app/` 八个入口：总览、缺陷关联、代码分析、统计分析、数据导出、仓库管理、任务、仓库对比 |
+| 任务编排（F08） | 本地 SQLite 任务队列（`pipeline_worker`，租约/心跳/恢复）、11 阶段 `ANALYZE`、`EXPORT` / `HISTORY`、交付包 `verify_bundle --recompute` |
+| 工程发布（F09） | 演示配置隔离、一键安装/启动/停止、发布白名单审计、确定性打包、独立解包验收 R01–R10 |
+
+五个离线样例：`normal`（正常流程）、`normal-peer`（双仓比较）、`empty`（空数据）、`partial`（不完整数据）、`gamma`（历史版本与不兼容场景）。
+
+## 系统截图
+
+| 数据总览 | 统计分析 |
+|---|---|
+| ![总览](docs/screenshots/f07/01-overview.png) | ![统计分析](docs/screenshots/f07/06-research.png) |
+| **缺陷关联** | **代码分析** |
+| ![缺陷关联](docs/screenshots/f07/02-edges.png) | ![代码分析](docs/screenshots/f07/04-changes-files.png) |
+| **任务列表** | **数据导出** |
+| ![任务](docs/screenshots/f07/09-jobs-list.png) | ![导出](docs/screenshots/f07/07-exports.png) |
+
+更多截图（比较 / 错误态 / 移动端共 25 张）见 [docs/screenshots/f07](docs/screenshots/f07) 与 [F07 演示手册](docs/F07-demo.md)。
+
+## 技术栈
+
+- **语言 / 运行时**：Python 3.13（最低 3.11；3.13 为当前验证基线）
+- **Web**：Django 5.2（ORM、模板、管理命令、`runserver` 本机单用户）
+- **存储**：SQLite（单文件；演示库 `var/demo/qwerty.sqlite3`，开发库 `qwerty.sqlite3`）
+- **分析**：Git 命令行（历史/锚点）、`radon`（圈复杂度与维护性指数）、标准库 `ast` / `zipfile` / `hashlib`
+- **测试**：pytest 9 + pytest-django（727 项用例：离线 722 通过、2 跳过、3 个 live 默认排除；`-m live` 显式联网）
+- **前端**：Django 模板 + 本地 `app.css` / `app.js`（无第三方前端库、无 CDN、断网可用）
+- **脚本**：PowerShell（安装/启停）+ Python（审计/打包/验收）
+- 精度版本与许可证见 [requirements.txt](requirements.txt) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+
+## 系统架构
+
+```text
+GitHub API ──► core/collector.py ──► 原始响应回放（raw_payloads）
+                     │
+                     ▼
+   core/trace_*  ──► 缺陷关联（trace 区块）──┐
+   core/change_* ──► 代码变更（changes 区块）─┼──► analysis/services/snapshots.py ──► 受控快照（var/*/snapshots）
+   core/research_* ─► 研究统计（research 区块）┤        │
+   core/history_* ─► 历史版本（history 区块）──┘        ▼
+                                          analysis/services/gateway.py（统一信封 gateway-1）
+                                                   │                 │
+                                          analysis/web/（/app/ 八入口）   jobs/pipeline（11 阶段任务队列）
+                                                   │                 │
+                                                   └──── core/bundle.py（交付包 ZIP + verify_bundle --recompute）
 ```
 
-打开 [本地面板](http://127.0.0.1:8000/)。解压版首次运行会生成示例。本机工作目录已生成示例和一次任务，重复分析会生成新任务。合成仓库只有三个提交，示
-成功分析后用 `python manage.py dataset 1 data/run-1.zip` 导出研究包，将 1 换成实际任务编号。跨仓输入校验和比率计算在 core/research.py，尚未连接完整历史采集。下列旧版文档保留作参考。
+- `analysis/services/gateway.py` 是 Web 与任务层的唯一数据入口（统一 `{"schema","data","warnings","error"}` 信封）；
+- 快照产物只追加、不可覆盖，逐文件登记字节数与 SHA-256（`analysis/services/storage.py`）；
+- 任务队列为本地 SQLite 表 + `pipeline_worker` 进程（租约令牌 + 心跳，不引入 Redis/Celery）；
+- 详细设计：[3.0 架构](docs/v3-baseline.md) · [共享契约](docs/C0-contract.md) · [F08 运维手册](docs/F08-operations.md)。
 
-从离线 PR 证据和本地完整 Git 仓库出发，定位候选提交的第一父版本，提取变更前的 Python 指标，查看两组候选提交并导出文件明细。当前用于验证方法和分工开发。没有接入 GitHub，也没有完成课程实验。
+## 环境要求
 
-[方案评审](docs/review.md) · [功能约束与验收](docs/requirements.md) · [架构](docs/architecture.md) · [数据库](docs/database.md) · [接口与使用](docs/api.md) · [测试与报告](docs/test_plan.md)
+- Windows 10/11 + PowerShell 5.1 或 PowerShell 7（Linux/macOS 可运行 Python 部分，`.ps1` 未验证）
+- Python 3.11+（**推荐 3.13**）、Git
+- 普通用户权限即可；不需要管理员权限，不修改系统 Python 与系统环境变量
 
-## Windows 快速启动
+## 快速安装
 
-需要 Git、Python 3.11+，本地验证版本为 3.13。进入本文件目录后在 PowerShell 执行。
+在解压后的项目根目录（包含 `manage.py`）打开 PowerShell：
 
 ```powershell
-python -m venv .venv
-$p = ".\.venv\Scripts\python.exe"
-& $p -m pip install -r requirements.txt
-& $p manage.py例中的 Issue 和 PR 均为虚构，禁止用于实证结论。仅在本机、可信输入下使用，不对外部署。
+.\scripts\setup.ps1
+```
 
-## 下一次迭代
+脚本依次完成：环境检查 → 创建独立 `.venv` → 安装 `requirements.txt` → `pip check` →
+Django check → 迁移演示库到 0011 → 登记五套离线样例 → 验证。可重复执行（第二次会复用已有环境与样例）。
 
-先选一个仓库的少量已合并 PR，核对关闭事件、实际落地 SHA 与父版本，再扩展时间窗。优先实现 FR-02、FR-03、FR-04 的联网部分。按真实分工提交代码、测试和实验记录，勿提交 data、令牌、数据库或虚拟环境。
+> 若提示“禁止运行脚本”，改用 `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1`（仅本次生效）。
+> 首次安装依赖需要联网；安装完成后可断网使用。
+
+## 软件启动
+
+```powershell
+.\scripts\start.ps1 -Port 8000      # 启动 Web + 后台 worker；默认端口 8000
+# 打开 http://127.0.0.1:8000/app/   （旧版离线首页：http://127.0.0.1:8000/）
+.\scripts\stop.ps1                  # 停止
+```
+
+- `start.ps1` 使用演示配置 `config.demo_settings`：数据全部在 `var/demo/`，**不读写**开发库 `qwerty.sqlite3`；
+- 会清除 `GITHUB_TOKEN` / `GH_TOKEN`，禁用自动重载（`--noreload`），等待 `/app/` 可用后才返回；
+- 重复启动幂等（不会产生第二个 Web 或 worker）；端口被占用时只报告、不结束无关进程；
+- 演示模式只允许**浏览夹具 + `EXPORT` 导出**：提交 `ANALYZE` / `HISTORY` 会返回 403 `DEMO_MODE_RESTRICTED`；
+- 日志在 `var/demo/logs/`，进程状态在 `var/demo/runtime/`。
+
+详细步骤、体验路线与故障排查见 **[docs/F09-quickstart.md](docs/F09-quickstart.md)**。
+
+## 离线使用
+
+无需 Token、无需外网即可完成：
+
+1. 浏览五套夹具（`fixture/alpha`、`fixture/beta`、`fixture/gamma`、`fixture/empty`、`fixture/partial`）的总览、缺陷关联、代码分析、统计分析、导出页；
+2. 多仓并排比较（`alpha + beta` 可比；`gamma` 等不兼容组合返回 409 与原因）；
+3. 在 `/app/jobs/` 提交 `EXPORT` → 后台 worker 生成交付包 → `/exports/` 下载 `report_bundle_v1.zip`；
+4. 离线复算交付包：
+
+   ```powershell
+   $env:DJANGO_SETTINGS_MODULE = "config.demo_settings"
+   .\.venv\Scripts\python.exe manage.py verify_bundle <下载的 ZIP 绝对路径> --recompute
+   ```
+
+不用脚本的等价手工命令（`migrate` → `register_snapshot --fixture …` → `pipeline_worker` → `runserver`）见
+[docs/F09-quickstart.md §6](docs/F09-quickstart.md#6-不用脚本的手工命令等价步骤)。
+
+## 真实 GitHub 数据采集
+
+真实采集使用独立配置 `config.settings`（数据库为根目录 `qwerty.sqlite3`，不限制任务类型），**不要与演示模式混用**；
+需要只读 GitHub Token（环境变量 `GITHUB_TOKEN` 或 `GH_TOKEN`），只在拥有联网授权与配额时执行。
+
+- Web 方式：`config.settings` 下启动 `runserver` 与 `pipeline_worker`，在 `/app/jobs/` 提交 `ANALYZE`（11 阶段：`PREPARE→COLLECT→EVIDENCE→FREEZE→TRACE→CHANGES→REPORT→STAGE_SNAPSHOT→HISTORY→VALIDATE→PUBLISH`）；
+- 命令行方式（F02 采集示例）：
+
+  ```powershell
+  $p = ".\.venv\Scripts\python.exe"
+  $env:GITHUB_TOKEN = "<只读令牌>"
+  & $p manage.py collect githubtraining/hellogitworld --profile basic --window-start 2017-01-01T00:00:00Z --window-end 2018-01-01T00:00:00Z
+  & $p manage.py collection_manifest 12 var/run-12.json --verify
+  ```
+
+  窗口筛选在本地执行，列表仍需翻页；只读访问，禁止把凭证写入代码、命令历史或日志。
+- **真实联网全链路已在隔离环境实测通过**（`v3.0.0-rc.2` 的 L01，见 [F09 验收记录](docs/F09-acceptance.md)）：
+  在独立库与独立 worker/Web 进程中，从 Web 提交 `ANALYZE`（`pallets/markupsafe`，2024-01-01～2024-04-01 窗口）→ 真实 GitHub API
+  与 git 仓库完成 11 个阶段 → 快照在 Web 可见 → Web 提交 `EXPORT` → 下载交付包 → `verify_bundle --recompute` 退出 0。
+  默认 `smoke_release.py` 不联网，L01 仍记 `NOT_RUN`；需用自有只读令牌并显式加 `--live` 才会重新执行。
+- 完整命令（含 Run 7 等依赖本机数据的高级示例与管理命令）见 [F06–F08 验收记录](docs/F06-F08-acceptance.md)、
+  [F08 运维手册](docs/F08-operations.md)、[F03 计划](docs/F03-plan.md)、[F05 计划](docs/F05-plan.md)。
+
+## 自动化测试
+
+```powershell
+$env:DJANGO_SETTINGS_MODULE = "config.settings"
+.\.venv\Scripts\python.exe -m pytest -q                      # 默认离线：全量回归
+.\.venv\Scripts\python.exe manage.py check                   # Django 系统检查
+.\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
+.\.venv\Scripts\python.exe scripts\audit_release.py          # 发布白名单源码审计
+.\.venv\Scripts\python.exe scripts\build_release.py          # 确定性打包 -> dist/<version>/
+.\.venv\Scripts\python.exe scripts\smoke_release.py --package dist\<version>\PyRepoInsight-<version>-source.zip --dev-db qwerty.sqlite3
+# 可选：追加 --live（需环境变量 GITHUB_TOKEN）在隔离库执行 L01 真实联网全链路
+```
+
+- 基线（F08.4）：**643 通过、3 个 live 用例默认排除（`-m live` 显式运行）、1 个预期警告**；F09 新增测试后通过数继续增加；
+- 测试默认离线：不访问 GitHub，不依赖 `qwerty.sqlite3`；`pytest.ini` 已配置 `-m "not live"`；
+- CI（`.github/workflows/test.yml`）：Ubuntu 上跑跨平台检查、发布审计/打包与全量 pytest；Windows 上验证 PowerShell 5.1 脚本语法、确定性打包与独立解包验收（R01–R06、R09，包名取自构建记录，不硬编码版本号）。
+
+## 工程目录
+
+```text
+PyRepoInsight/
+├── analysis/              # Django 应用：模型与迁移（0001–0011）、services、web 视图、模板、静态资源、管理命令
+├── config/                # settings.py（独立配置）、demo_settings.py（演示配置，var/demo 隔离）、urls.py
+├── core/                  # 采集、证据、追踪、变更、研究数据集、历史、交付包等分析核心
+├── tests/                 # pytest 用例（F02–F09）+ tests/fixtures/v3 五套离线夹具
+├── scripts/               # setup/start/stop.ps1、audit_release.py、build_release.py、smoke_release.py 等
+├── tools/                 # 发布辅助工具：sanitize_release_checks.py（生成对外脱敏验收记录，不进入源码包）
+├── docs/                  # 各阶段设计、验收记录、使用手册、页面截图（screenshots/f07）
+├── .github/workflows/     # CI
+├── manage.py / demo.py    # Django 入口 / 旧版离线合成演示数据生成
+├── requirements.txt / pytest.ini
+├── README.md / CHANGELOG.md / THIRD_PARTY_NOTICES.md
+└── dist/<version>/        # 构建产物（不入库）：源码 ZIP、SHA256SUMS、release-checks.json 与 release-checks.sanitized.json
+```
+
+## 数据安全与使用限制
+
+- **不上传**数据库、运行数据（`var/`、`data/`）、`GITHUB_TOKEN`、`.env` 与私钥；`.gitignore` 与发布白名单双重排除；
+- 原始 `release-checks.json` 含本机绝对路径、临时目录与主机名，仅作本机验收记录；对外提交前运行
+  `python tools/sanitize_release_checks.py dist/<version>/release-checks.json` 生成 `release-checks.sanitized.json`，
+  **不改动源码 ZIP 与 `SHA256SUMS`**，`zip_sha256`、文件清单摘要与全部验收结论逐项保留；
+- 发布包由 `scripts/audit_release.py` 白名单生成：只纳入源码、迁移、模板、静态资源、测试、夹具、文档与截图；
+  发现疑似凭据或开发机绝对路径即拒绝打包（只报告文件/类别/行号，不打印命中值）；
+- 演示样例始终标记 `FIXTURE`，禁止把夹具数值当作真实仓库结论；
+- 只支持本机单用户使用，Web 只监听 `127.0.0.1`；不适合公开部署；
+- 研究资格 `main_statistics_allowed` 按 F05 规则原样展示与导出，不因演示或发布而放宽。
+
+## 开源依赖与许可证
+
+- 第三方依赖、版本、来源与许可证见 **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**；
+- 项目自身许可证由项目权利人最终确认，本仓库未代为选择；对外发布或打标签需另行授权。
+
+## 开发及贡献说明
+
+- 版本记录见 [CHANGELOG.md](CHANGELOG.md)；发布流程与验收矩阵见 [F09 发布计划](docs/F09-release-plan.md) 与 [F09 验收记录](docs/F09-acceptance.md)；
+- 修改分析口径（F01–F08）必须同步夹具、页面、导出与测试；发布前执行 `audit_release.py` → `build_release.py` → `smoke_release.py`（R01–R10）；
+- 不伪造提交历史与成员贡献；未获授权不执行 GitHub 推送、打标签或外发材料；
+- 阶段文档索引：[C0 共享契约](docs/C0-contract.md) · [F02 设计](docs/F02-Design-V1.2.1.md) · [F03 计划](docs/F03-plan.md) · [F04 计划](docs/F04-plan.md) · [F05 计划](docs/F05-plan.md) · [F06–F08 交接](docs/F06-F08-handoff.md) · [F07 演示手册](docs/F07-demo.md) · [F08 运维手册](docs/F08-operations.md) · [F06–F08 联合验收](docs/F06-F08-acceptance.md) · [F09 发布计划](docs/F09-release-plan.md) · [F09 快速手册](docs/F09-quickstart.md)
+- 早期文档：[需求](docs/requirements.md) · [架构](docs/architecture.md) · [数据库](docs/database.md) · [接口](docs/api.md) · [评审](docs/review.md) · [测试与报告](docs/test_plan.md)

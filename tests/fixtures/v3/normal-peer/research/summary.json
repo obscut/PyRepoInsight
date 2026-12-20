@@ -1,0 +1,1053 @@
+{
+  "dataset": {
+    "counts": {
+      "excluded_non_production_functions": 0,
+      "exclusions": {
+        "KEYWORD_FALLBACK_SENSITIVITY": 0,
+        "NON_PRODUCTION_DOC": 1,
+        "NON_PRODUCTION_OTHER": 0,
+        "NON_PRODUCTION_TEST": 1
+      },
+      "total_samples": 9,
+      "units": {
+        "FILE": {
+          "by_group": {
+            "BUG_FIX": 1,
+            "FEATURE": 1
+          },
+          "total": 2
+        },
+        "FUNCTION": {
+          "by_group": {
+            "BUG_FIX": 2,
+            "FEATURE": 1
+          },
+          "total": 3
+        },
+        "ISSUE": {
+          "by_group": {
+            "BUG_FIX": 1,
+            "FEATURE": 1
+          },
+          "total": 2
+        },
+        "PR": {
+          "by_group": {
+            "BUG_FIX": 1,
+            "EXCLUDED": 0,
+            "FEATURE": 1
+          },
+          "total": 2
+        }
+      }
+    },
+    "digest": "41464504c61978be0e4fbba22e64a9b9cf526df079f2ac5d798141701aa46289",
+    "exclusions": [
+      {
+        "key": "file:21:tests/test_api.py",
+        "reason": "NON_PRODUCTION_TEST",
+        "unit": "FILE"
+      },
+      {
+        "key": "file:22:README.md",
+        "reason": "NON_PRODUCTION_DOC",
+        "unit": "FILE"
+      }
+    ]
+  },
+  "inference_ready": {
+    "RQ3_PAIRED_CC": {
+      "min_n": 5,
+      "n_nonzero": 2,
+      "ready": false,
+      "scope": "PRODUCTION_FUNCTIONS"
+    },
+    "RQ3_PAIRED_LOC": {
+      "min_n": 5,
+      "n_nonzero": 2,
+      "ready": false,
+      "scope": "PRODUCTION_FUNCTIONS"
+    },
+    "RQ3_PR": {
+      "min_n": 5,
+      "n_bug": 1,
+      "n_feature": 1,
+      "ready": false
+    }
+  },
+  "input": {
+    "change_run": 2,
+    "collection_run": 2,
+    "f03_rule_version": "F03/1.4",
+    "f04_input_digest": "11c88a1476eff161bca7843a814f36975df7014ec00763178703f8ae710fe425",
+    "f04_rule_version": "F04/1.1",
+    "git_anchor_sha": "2222222222222222222222222222222222222222",
+    "input_digest": "989a216e336be31ab3d0a2f1d736240185636c832dabfd82ecaa29a8bbdb23bb",
+    "repository": "fixture/beta",
+    "tool_versions": {
+      "python": "3.13.15",
+      "radon": "6.0.1"
+    },
+    "trace_run": 2
+  },
+  "main_statistics_allowed": false,
+  "mode": "RESEARCH",
+  "qualification": {
+    "audit": {
+      "audit_correct_count": null,
+      "audit_notes": "",
+      "audit_reviewer": "",
+      "audit_sample_count": null,
+      "audit_status": "PENDING"
+    },
+    "gates": {
+      "RQ3_PAIRED_CC": {
+        "min_n": 5,
+        "n_nonzero": 2,
+        "ready": false,
+        "scope": "PRODUCTION_FUNCTIONS"
+      },
+      "RQ3_PAIRED_LOC": {
+        "min_n": 5,
+        "n_nonzero": 2,
+        "ready": false,
+        "scope": "PRODUCTION_FUNCTIONS"
+      },
+      "RQ3_PR": {
+        "min_n": 5,
+        "n_bug": 1,
+        "n_feature": 1,
+        "ready": false
+      }
+    },
+    "legacy_replay": false,
+    "main_statistics_allowed": false,
+    "mode": "RESEARCH",
+    "rule_versions": {
+      "eligibility": "F03-eligibility-1",
+      "f03": "F03/1.4",
+      "f04": "F04/1.1",
+      "f05_input": "F05-input-2",
+      "file_category": "file-category-1",
+      "stats_method": "F05-stats-3"
+    },
+    "tier": "DESCRIPTIVE_READY",
+    "tiers": {
+      "DESCRIPTIVE_READY": {
+        "checks": [
+          {
+            "code": "RULE_VERSION_CURRENT",
+            "detail": "规则版本为当前版本",
+            "passed": true
+          },
+          {
+            "code": "AUDIT_NOT_REJECTED",
+            "detail": "盲审状态=PENDING",
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      "ENGINEERING_VALID": {
+        "checks": [
+          {
+            "code": "TRACE_RUN_SUCCESS",
+            "detail": "TraceRun.state=SUCCESS",
+            "passed": true
+          },
+          {
+            "code": "RULE_VERSIONS_PRESENT",
+            "detail": "f03='F03/1.4' f04='F04/1.1'",
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      "INFERENCE_READY": {
+        "checks": [
+          {
+            "code": "AUDIT_APPROVED",
+            "detail": "盲审状态=PENDING；INFERENCE 需 APPROVED",
+            "passed": false
+          },
+          {
+            "code": "INFERENCE_GATES",
+            "detail": "分组或配对小样本，不满足推断门槛",
+            "passed": false
+          }
+        ],
+        "passed": false
+      },
+      "PRIMARY_ANALYSIS_APPROVED": {
+        "checks": [
+          {
+            "code": "MAIN_STATISTICS",
+            "detail": "主统计未获批",
+            "passed": false
+          }
+        ],
+        "passed": false
+      }
+    }
+  },
+  "quality": {
+    "exclusions": {
+      "KEYWORD_FALLBACK_SENSITIVITY": 0,
+      "NON_PRODUCTION_CONFIGURATION": 0,
+      "NON_PRODUCTION_DOC": 1,
+      "NON_PRODUCTION_TEST": 1
+    },
+    "file_categories": {
+      "PRODUCTION": 2
+    },
+    "file_status": {
+      "OK": 2
+    },
+    "flags": [
+      {
+        "code": "AUDIT_PENDING",
+        "detail": "A 级关联尚未完成人工盲审，不得进入主统计"
+      }
+    ],
+    "function_change_types": {
+      "MODIFIED": 2,
+      "UNCHANGED": 1
+    },
+    "function_match_methods": {
+      "P1": 3
+    },
+    "group_pr_counts": {
+      "BUG_FIX": 1,
+      "FEATURE": 1
+    },
+    "missing": {},
+    "missing_rate_threshold": 0.2
+  },
+  "record_counts": {
+    "file_records": 2,
+    "function_records": 3,
+    "independent_unit": "PR",
+    "issue_records": 2,
+    "note": "函数 / 文件 / Issue 记录数为粒度计数，不是独立样本；独立重复以 PR 为单位，同 PR 多函数已按 PR 聚类处理。",
+    "pr_records": 2
+  },
+  "research_ready": {
+    "RQ1": {
+      "denominator": 2,
+      "numerator": 2,
+      "ready": true,
+      "reason": "OK"
+    },
+    "RQ2": {
+      "n_valid_pr": 2,
+      "ready": true,
+      "reason": "OK"
+    },
+    "RQ3": {
+      "n_bug": 1,
+      "n_feature": 1,
+      "ready": true,
+      "reason": "OK"
+    }
+  },
+  "rq1": {
+    "keyword_fallback": {
+      "by_group": {},
+      "coverage": null,
+      "coverage_reported": false,
+      "denominator": 0,
+      "issues": [],
+      "numerator": 0
+    },
+    "manual_review": {
+      "count": 0,
+      "issues": []
+    },
+    "ready": true,
+    "reason": "OK",
+    "strict_label": {
+      "by_group": {
+        "BUG_FIX": {
+          "denominator": 1,
+          "numerator": 1
+        },
+        "FEATURE": {
+          "denominator": 1,
+          "numerator": 1
+        }
+      },
+      "coverage": 1.0,
+      "coverage_reported": true,
+      "denominator": 2,
+      "issues": [
+        {
+          "basis": "{\"source\":\"label\",\"value\":\"BUG_FIX\"}",
+          "classification": "BUG_FIX",
+          "has_a_edge": "yes",
+          "issue": 201,
+          "pr": 21,
+          "reason": "",
+          "sample_set": "STRICT_LABEL",
+          "source": "LABEL"
+        },
+        {
+          "basis": "{\"source\":\"label\",\"value\":\"FEATURE\"}",
+          "classification": "FEATURE",
+          "has_a_edge": "yes",
+          "issue": 202,
+          "pr": 22,
+          "reason": "",
+          "sample_set": "STRICT_LABEL",
+          "source": "LABEL"
+        }
+      ],
+      "numerator": 2
+    },
+    "time_semantics": "标签为采集快照时留存的标签；不重建、不冒充历史窗口内该 Issue 的标签状态"
+  },
+  "rq2": {
+    "file_categories": {
+      "PRODUCTION": 2
+    },
+    "file_validity": {
+      "before_loc": {
+        "n_missing": 0,
+        "n_total": 2,
+        "n_valid": 2,
+        "validity_rate": 1.0
+      },
+      "before_max_block_cc": {
+        "n_missing": 0,
+        "n_total": 2,
+        "n_valid": 2,
+        "validity_rate": 1.0
+      },
+      "before_max_function_cc": {
+        "n_missing": 0,
+        "n_total": 2,
+        "n_valid": 2,
+        "validity_rate": 1.0
+      },
+      "before_sloc": {
+        "n_missing": 0,
+        "n_total": 2,
+        "n_valid": 2,
+        "validity_rate": 1.0
+      }
+    },
+    "loc_missing_reasons": {
+      "ADDED": 0,
+      "OK": 2
+    },
+    "metrics": {
+      "before_loc": {
+        "by_group": {
+          "BUG_FIX": {
+            "iqr": 0.0,
+            "max": 200.0,
+            "mean": 200.0,
+            "median": 200.0,
+            "min": 200.0,
+            "n_missing": 0,
+            "n_total": 1,
+            "n_valid": 1,
+            "q1": 200.0,
+            "q3": 200.0
+          },
+          "FEATURE": {
+            "iqr": 0.0,
+            "max": 60.0,
+            "mean": 60.0,
+            "median": 60.0,
+            "min": 60.0,
+            "n_missing": 0,
+            "n_total": 1,
+            "n_valid": 1,
+            "q1": 60.0,
+            "q3": 60.0
+          }
+        },
+        "descriptive": {
+          "iqr": 70.0,
+          "max": 200.0,
+          "mean": 130.0,
+          "median": 130.0,
+          "min": 60.0,
+          "n_missing": 0,
+          "n_total": 2,
+          "n_valid": 2,
+          "q1": 95.0,
+          "q3": 165.0
+        },
+        "group": "ALL",
+        "missing_rule": "缺失值为 null，不记 0；分母为生产范围记录数",
+        "unit": "FILE"
+      },
+      "before_max_block_cc": {
+        "by_group": {
+          "BUG_FIX": {
+            "iqr": 0.0,
+            "max": 8.0,
+            "mean": 8.0,
+            "median": 8.0,
+            "min": 8.0,
+            "n_missing": 0,
+            "n_total": 1,
+            "n_valid": 1,
+            "q1": 8.0,
+            "q3": 8.0
+          },
+          "FEATURE": {
+            "iqr": 0.0,
+            "max": 4.0,
+            "mean": 4.0,
+            "median": 4.0,
+            "min": 4.0,
+            "n_missing": 0,
+            "n_total": 1,
+            "n_valid": 1,
+            "q1": 4.0,
+            "q3": 4.0
+          }
+        },
+        "descriptive": {
+          "iqr": 2.0,
+          "max": 8.0,
+          "mean": 6.0,
+          "median": 6.0,
+          "min": 4.0,
+          "n_missing": 0,
+          "n_total": 2,
+          "n_valid": 2,
+          "q1": 5.0,
+          "q3": 7.0
+        },
+        "group": "ALL",
+        "missing_rule": "缺失值为 null，不记 0；分母为生产范围记录数",
+        "unit": "PR"
+      },
+      "before_max_cc": {
+        "by_group": {
+          "BUG_FIX": {
+            "iqr": 0.0,
+            "max": 8.0,
+            "mean": 8.0,
+            "median": 8.0,
+            "min": 8.0,
+            "n_missing": 0,
+            "n_total": 1,
+            "n_valid": 1,
+            "q1": 8.0,
+            "q3": 8.0
+          },
+          "FEATURE": {
+            "iqr": 0.0,
+            "max": 4.0,
+            "mean": 4.0,
+            "median": 4.0,
+            "min": 4.0,
+            "n_missing": 0,
+            "n_total": 1,
+            "n_valid": 1,
+            "q1": 4.0,
+            "q3": 4.0
+          }
+        },
+        "descriptive": {
+          "iqr": 2.0,
+          "max": 8.0,
+          "mean": 6.0,
+          "median": 6.0,
+          "min": 4.0,
+          "n_missing": 0,
+          "n_total": 2,
+          "n_valid": 2,
+          "q1": 5.0,
+          "q3": 7.0
+        },
+        "group": "ALL",
+        "missing_rule": "缺失值为 null，不记 0；分母为生产范围记录数",
+        "unit": "PR"
+      },
+      "before_sloc": {
+        "by_group": {
+          "BUG_FIX": {
+            "iqr": 0.0,
+            "max": 150.0,
+            "mean": 150.0,
+            "median": 150.0,
+            "min": 150.0,
+            "n_missing": 0,
+            "n_total": 1,
+            "n_valid": 1,
+            "q1": 150.0,
+            "q3": 150.0
+          },
+          "FEATURE": {
+            "iqr": 0.0,
+            "max": 45.0,
+            "mean": 45.0,
+            "median": 45.0,
+            "min": 45.0,
+            "n_missing": 0,
+            "n_total": 1,
+            "n_valid": 1,
+            "q1": 45.0,
+            "q3": 45.0
+          }
+        },
+        "descriptive": {
+          "iqr": 52.5,
+          "max": 150.0,
+          "mean": 97.5,
+          "median": 97.5,
+          "min": 45.0,
+          "n_missing": 0,
+          "n_total": 2,
+          "n_valid": 2,
+          "q1": 71.25,
+          "q3": 123.75
+        },
+        "group": "ALL",
+        "missing_rule": "缺失值为 null，不记 0；分母为生产范围记录数",
+        "unit": "FILE"
+      }
+    },
+    "missing_reasons": {
+      "ADDED": 0,
+      "NO_BLOCK_CC": 0,
+      "OK": 2
+    },
+    "ready": true,
+    "reason": "OK"
+  },
+  "rq3": {
+    "exploratory": {
+      "delta_cc": {
+        "cluster": {
+          "max_pr_share": {
+            "count": 1,
+            "pr": 21,
+            "share": 0.5
+          },
+          "n_functions": 2,
+          "n_prs": 2
+        },
+        "exploratory": true,
+        "metric": "delta_cc",
+        "n_functions": 2,
+        "n_prs": 2,
+        "note": "函数级合并结果仅作探索性描述；同一 PR 多函数不是独立重复，主推断以 PR 为单位。",
+        "test": {
+          "estimable": false,
+          "method": "wilcoxon_signed_rank_normal",
+          "method_version": "F05-stats-3",
+          "n_nonzero": 2,
+          "n_pairs": 2,
+          "p_value": null,
+          "reason": "EXPLORATORY_ONLY"
+        }
+      },
+      "delta_loc": {
+        "cluster": {
+          "max_pr_share": {
+            "count": 1,
+            "pr": 21,
+            "share": 0.5
+          },
+          "n_functions": 2,
+          "n_prs": 2
+        },
+        "exploratory": true,
+        "metric": "delta_loc",
+        "n_functions": 2,
+        "n_prs": 2,
+        "note": "函数级合并结果仅作探索性描述；同一 PR 多函数不是独立重复，主推断以 PR 为单位。",
+        "test": {
+          "estimable": false,
+          "method": "wilcoxon_signed_rank_normal",
+          "method_version": "F05-stats-3",
+          "n_nonzero": 2,
+          "n_pairs": 2,
+          "p_value": null,
+          "reason": "EXPLORATORY_ONLY"
+        }
+      }
+    },
+    "paired": {
+      "delta_cc": {
+        "after": {
+          "iqr": 1.0,
+          "max": 7.0,
+          "mean": 6.0,
+          "median": 6.0,
+          "min": 5.0,
+          "n_missing": 0,
+          "n_total": 2,
+          "n_valid": 2,
+          "q1": 5.5,
+          "q3": 6.5
+        },
+        "before": {
+          "iqr": 2.0,
+          "max": 8.0,
+          "mean": 6.0,
+          "median": 6.0,
+          "min": 4.0,
+          "n_missing": 0,
+          "n_total": 2,
+          "n_valid": 2,
+          "q1": 5.0,
+          "q3": 7.0
+        },
+        "by_group": {
+          "BUG_FIX": {
+            "descriptive": {
+              "iqr": 0.0,
+              "max": -1.0,
+              "mean": -1.0,
+              "median": -1.0,
+              "min": -1.0,
+              "n_missing": 0,
+              "n_total": 1,
+              "n_valid": 1,
+              "q1": -1.0,
+              "q3": -1.0
+            },
+            "test": {
+              "effect_size": null,
+              "estimable": false,
+              "method": "wilcoxon_signed_rank_normal",
+              "method_version": "F05-stats-3",
+              "n_nonzero": 1,
+              "n_pairs": 1,
+              "p_value": null,
+              "reason": "INSUFFICIENT_SAMPLE",
+              "required_min_n": 5,
+              "z": null
+            }
+          },
+          "FEATURE": {
+            "descriptive": {
+              "iqr": 0.0,
+              "max": 1.0,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "n_missing": 0,
+              "n_total": 1,
+              "n_valid": 1,
+              "q1": 1.0,
+              "q3": 1.0
+            },
+            "test": {
+              "effect_size": null,
+              "estimable": false,
+              "method": "wilcoxon_signed_rank_normal",
+              "method_version": "F05-stats-3",
+              "n_nonzero": 1,
+              "n_pairs": 1,
+              "p_value": null,
+              "reason": "INSUFFICIENT_SAMPLE",
+              "required_min_n": 5,
+              "z": null
+            }
+          }
+        },
+        "cluster_bootstrap_pr": {
+          "alpha": 0.05,
+          "ci_high": null,
+          "ci_low": null,
+          "estimable": false,
+          "estimate": null,
+          "method": "cluster_bootstrap_pr_median_diff",
+          "method_version": "F05-stats-3",
+          "n_pr_bug": 1,
+          "n_pr_feat": 1,
+          "reason": "INSUFFICIENT_SAMPLE",
+          "resamples": 2000,
+          "seed": 20260101
+        },
+        "delta": {
+          "iqr": 1.0,
+          "max": 1.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": -1.0,
+          "n_missing": 0,
+          "n_total": 2,
+          "n_valid": 2,
+          "q1": -0.5,
+          "q3": 0.5
+        },
+        "missing_rule": "任一侧 CC 为 null 或非配对类型 → null，不参与 CC 配对统计",
+        "n_pairs": 2,
+        "test": {
+          "effect_size": null,
+          "estimable": false,
+          "method": "wilcoxon_signed_rank_normal",
+          "method_version": "F05-stats-3",
+          "n_nonzero": 2,
+          "n_pairs": 2,
+          "p_value": null,
+          "reason": "INSUFFICIENT_SAMPLE",
+          "required_min_n": 5,
+          "z": null
+        },
+        "unit": "FUNCTION"
+      },
+      "delta_loc": {
+        "after": {
+          "iqr": 5.5,
+          "max": 29.0,
+          "mean": 23.5,
+          "median": 23.5,
+          "min": 18.0,
+          "n_missing": 0,
+          "n_total": 2,
+          "n_valid": 2,
+          "q1": 20.75,
+          "q3": 26.25
+        },
+        "before": {
+          "iqr": 8.0,
+          "max": 30.0,
+          "mean": 22.0,
+          "median": 22.0,
+          "min": 14.0,
+          "n_missing": 0,
+          "n_total": 2,
+          "n_valid": 2,
+          "q1": 18.0,
+          "q3": 26.0
+        },
+        "by_group": {
+          "BUG_FIX": {
+            "descriptive": {
+              "iqr": 0.0,
+              "max": -1.0,
+              "mean": -1.0,
+              "median": -1.0,
+              "min": -1.0,
+              "n_missing": 0,
+              "n_total": 1,
+              "n_valid": 1,
+              "q1": -1.0,
+              "q3": -1.0
+            },
+            "test": {
+              "effect_size": null,
+              "estimable": false,
+              "method": "wilcoxon_signed_rank_normal",
+              "method_version": "F05-stats-3",
+              "n_nonzero": 1,
+              "n_pairs": 1,
+              "p_value": null,
+              "reason": "INSUFFICIENT_SAMPLE",
+              "required_min_n": 5,
+              "z": null
+            }
+          },
+          "FEATURE": {
+            "descriptive": {
+              "iqr": 0.0,
+              "max": 4.0,
+              "mean": 4.0,
+              "median": 4.0,
+              "min": 4.0,
+              "n_missing": 0,
+              "n_total": 1,
+              "n_valid": 1,
+              "q1": 4.0,
+              "q3": 4.0
+            },
+            "test": {
+              "effect_size": null,
+              "estimable": false,
+              "method": "wilcoxon_signed_rank_normal",
+              "method_version": "F05-stats-3",
+              "n_nonzero": 1,
+              "n_pairs": 1,
+              "p_value": null,
+              "reason": "INSUFFICIENT_SAMPLE",
+              "required_min_n": 5,
+              "z": null
+            }
+          }
+        },
+        "cluster_bootstrap_pr": {
+          "alpha": 0.05,
+          "ci_high": null,
+          "ci_low": null,
+          "estimable": false,
+          "estimate": null,
+          "method": "cluster_bootstrap_pr_median_diff",
+          "method_version": "F05-stats-3",
+          "n_pr_bug": 1,
+          "n_pr_feat": 1,
+          "reason": "INSUFFICIENT_SAMPLE",
+          "resamples": 2000,
+          "seed": 20260101
+        },
+        "delta": {
+          "iqr": 2.5,
+          "max": 4.0,
+          "mean": 1.5,
+          "median": 1.5,
+          "min": -1.0,
+          "n_missing": 0,
+          "n_total": 2,
+          "n_valid": 2,
+          "q1": 0.25,
+          "q3": 2.75
+        },
+        "missing_rule": "任一侧 LOC 为 null 或非配对类型 → null，不参与配对统计",
+        "n_pairs": 2,
+        "test": {
+          "effect_size": null,
+          "estimable": false,
+          "method": "wilcoxon_signed_rank_normal",
+          "method_version": "F05-stats-3",
+          "n_nonzero": 2,
+          "n_pairs": 2,
+          "p_value": null,
+          "reason": "INSUFFICIENT_SAMPLE",
+          "required_min_n": 5,
+          "z": null
+        },
+        "unit": "FUNCTION"
+      }
+    },
+    "pr_metrics": {
+      "before_max_cc": {
+        "cluster_bootstrap": {
+          "alpha": 0.05,
+          "ci_high": null,
+          "ci_low": null,
+          "estimable": false,
+          "estimate": null,
+          "method": "cluster_bootstrap_pr_median_diff",
+          "method_version": "F05-stats-3",
+          "n_pr_bug": 1,
+          "n_pr_feat": 1,
+          "reason": "INSUFFICIENT_SAMPLE",
+          "resamples": 2000,
+          "seed": 20260101
+        },
+        "comparison": {
+          "effect_size": null,
+          "estimable": false,
+          "method": "mann_whitney_u_normal",
+          "method_version": "F05-stats-3",
+          "n1": 1,
+          "n2": 1,
+          "p_value": null,
+          "reason": "INSUFFICIENT_SAMPLE",
+          "required_min_n": 5,
+          "z": null
+        },
+        "groups": {
+          "BUG_FIX": {
+            "iqr": 0.0,
+            "max": 8.0,
+            "mean": 8.0,
+            "median": 8.0,
+            "min": 8.0,
+            "n_missing": 0,
+            "n_total": 1,
+            "n_valid": 1,
+            "q1": 8.0,
+            "q3": 8.0
+          },
+          "FEATURE": {
+            "iqr": 0.0,
+            "max": 4.0,
+            "mean": 4.0,
+            "median": 4.0,
+            "min": 4.0,
+            "n_missing": 0,
+            "n_total": 1,
+            "n_valid": 1,
+            "q1": 4.0,
+            "q3": 4.0
+          }
+        },
+        "missing_rule": "无生产有效值为 null，不记 0",
+        "unit": "PR"
+      },
+      "production_changed_functions": {
+        "cluster_bootstrap": {
+          "alpha": 0.05,
+          "ci_high": null,
+          "ci_low": null,
+          "estimable": false,
+          "estimate": null,
+          "method": "cluster_bootstrap_pr_median_diff",
+          "method_version": "F05-stats-3",
+          "n_pr_bug": 1,
+          "n_pr_feat": 1,
+          "reason": "INSUFFICIENT_SAMPLE",
+          "resamples": 2000,
+          "seed": 20260101
+        },
+        "comparison": {
+          "effect_size": null,
+          "estimable": false,
+          "method": "mann_whitney_u_normal",
+          "method_version": "F05-stats-3",
+          "n1": 1,
+          "n2": 1,
+          "p_value": null,
+          "reason": "INSUFFICIENT_SAMPLE",
+          "required_min_n": 5,
+          "z": null
+        },
+        "groups": {
+          "BUG_FIX": {
+            "iqr": 0.0,
+            "max": 1.0,
+            "mean": 1.0,
+            "median": 1.0,
+            "min": 1.0,
+            "n_missing": 0,
+            "n_total": 1,
+            "n_valid": 1,
+            "q1": 1.0,
+            "q3": 1.0
+          },
+          "FEATURE": {
+            "iqr": 0.0,
+            "max": 1.0,
+            "mean": 1.0,
+            "median": 1.0,
+            "min": 1.0,
+            "n_missing": 0,
+            "n_total": 1,
+            "n_valid": 1,
+            "q1": 1.0,
+            "q3": 1.0
+          }
+        },
+        "missing_rule": "无生产有效值为 null，不记 0",
+        "unit": "PR"
+      },
+      "production_churn": {
+        "cluster_bootstrap": {
+          "alpha": 0.05,
+          "ci_high": null,
+          "ci_low": null,
+          "estimable": false,
+          "estimate": null,
+          "method": "cluster_bootstrap_pr_median_diff",
+          "method_version": "F05-stats-3",
+          "n_pr_bug": 1,
+          "n_pr_feat": 1,
+          "reason": "INSUFFICIENT_SAMPLE",
+          "resamples": 2000,
+          "seed": 20260101
+        },
+        "comparison": {
+          "effect_size": null,
+          "estimable": false,
+          "method": "mann_whitney_u_normal",
+          "method_version": "F05-stats-3",
+          "n1": 1,
+          "n2": 1,
+          "p_value": null,
+          "reason": "INSUFFICIENT_SAMPLE",
+          "required_min_n": 5,
+          "z": null
+        },
+        "groups": {
+          "BUG_FIX": {
+            "iqr": 0.0,
+            "max": 6.0,
+            "mean": 6.0,
+            "median": 6.0,
+            "min": 6.0,
+            "n_missing": 0,
+            "n_total": 1,
+            "n_valid": 1,
+            "q1": 6.0,
+            "q3": 6.0
+          },
+          "FEATURE": {
+            "iqr": 0.0,
+            "max": 9.0,
+            "mean": 9.0,
+            "median": 9.0,
+            "min": 9.0,
+            "n_missing": 0,
+            "n_total": 1,
+            "n_valid": 1,
+            "q1": 9.0,
+            "q3": 9.0
+          }
+        },
+        "missing_rule": "无生产有效值为 null，不记 0",
+        "unit": "PR"
+      },
+      "production_files": {
+        "cluster_bootstrap": {
+          "alpha": 0.05,
+          "ci_high": null,
+          "ci_low": null,
+          "estimable": false,
+          "estimate": null,
+          "method": "cluster_bootstrap_pr_median_diff",
+          "method_version": "F05-stats-3",
+          "n_pr_bug": 1,
+          "n_pr_feat": 1,
+          "reason": "INSUFFICIENT_SAMPLE",
+          "resamples": 2000,
+          "seed": 20260101
+        },
+        "comparison": {
+          "effect_size": null,
+          "estimable": false,
+          "method": "mann_whitney_u_normal",
+          "method_version": "F05-stats-3",
+          "n1": 1,
+          "n2": 1,
+          "p_value": null,
+          "reason": "INSUFFICIENT_SAMPLE",
+          "required_min_n": 5,
+          "z": null
+        },
+        "groups": {
+          "BUG_FIX": {
+            "iqr": 0.0,
+            "max": 1.0,
+            "mean": 1.0,
+            "median": 1.0,
+            "min": 1.0,
+            "n_missing": 0,
+            "n_total": 1,
+            "n_valid": 1,
+            "q1": 1.0,
+            "q3": 1.0
+          },
+          "FEATURE": {
+            "iqr": 0.0,
+            "max": 1.0,
+            "mean": 1.0,
+            "median": 1.0,
+            "min": 1.0,
+            "n_missing": 0,
+            "n_total": 1,
+            "n_valid": 1,
+            "q1": 1.0,
+            "q3": 1.0
+          }
+        },
+        "missing_rule": "无生产有效值为 null，不记 0",
+        "unit": "PR"
+      }
+    },
+    "ready": true,
+    "reason": "OK"
+  },
+  "rule_version": "F05/1.2",
+  "schema": "F05-summary-3",
+  "stats_method_version": "F05-stats-3"
+}

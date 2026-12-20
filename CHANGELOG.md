@@ -1,0 +1,146 @@
+# 变更记录（CHANGELOG）
+
+本文件记录 PyRepoInsight 自 V3.0 起的版本级变更。F01–F08 的逐次整改细节与验收数值保留在
+`docs/` 各阶段文档中（如 [F06–F08 联合验收](docs/F06-F08-acceptance.md)、
+[F09 发布计划](docs/F09-release-plan.md)），此处只做版本摘要。
+
+## [未发布] — 2026-12-20 — 仓库发布整理（Git 跟踪、CI 修正与验收记录脱敏）
+
+定位：将 `v3.0.0-rc.2` 最终工作区（含 L01 瞬态网络重试与失败判定修正、仓库发布整理）正式纳入 Git 并在 GitHub 发布；
+不改变 F01–F08 分析口径；最终源码包、`SHA256SUMS` 与验收结论（R01–R10 + L01 全部 PASS）以
+`docs/F09-acceptance.md` 与本地 `dist/v3.0.0-rc.2/`（不入库）为准。
+
+### 变更与修复
+
+- `.github/workflows/test.yml`：`windows-scripts` 作业的独立解包验收（R01–R06、R09）改为从
+  `dist/ci-win/release-checks.json` 读取构建产出的包名，修复硬编码上一候选 `v3.0.0-rc.1` 包名导致
+  Windows 作业找不到源码包的问题。
+- `.gitignore`：补充 `*.sqlite3-shm`、根目录 `/release-checks*.json`（含本机路径，不入库）及
+  令牌/凭据文件（`*.token`、`token.txt`、`tokens.json`、`credentials.json`、`.netrc`）忽略规则；
+  延续排除数据库、`.venv/`、`var/`、`data/`、`dist/` 与 `.workbuddy/`。
+- `README.md`：标注当前发布版本 `v3.0.0-rc.2` 与验收记录入口，更新离线测试计数
+  （727 项：722 通过、2 跳过、3 个 live 默认排除）、CI 说明与对外脱敏流程。
+
+### 新增
+
+- `tools/sanitize_release_checks.py`：生成 `dist/<version>/release-checks.sanitized.json`
+  （项目根路径 → `<project_root>`、临时目录 → `<temp_dir>/`、主机名 → `<host>`），保留
+  `zip_sha256`、`zip_bytes`、`manifest_digest` 与全部检查项结论；写出前自检无本机路径残留且源码 ZIP 摘要一致。
+  该工具不进入源码发布白名单。
+
+### Git 仓库
+
+- 将 `v3.0.0-rc.2` 的全部 330 个发布文件（源码、迁移 0001–0011、模板、静态资源、测试与夹具、脚本、
+  文档与截图、CI）纳入 Git 跟踪；核对无数据库、令牌、虚拟环境、`var/`、`data/`、`dist/` 等运行期文件被跟踪。
+- 提交并推送至 `https://github.com/obscut/PyRepoInsight`（`main` 分支）。
+
+## [v3.0.0-rc.2] — 2026-12-20 — 真实联网闭环验收（L01）与 git 鉴权修复
+
+定位：在 `v3.0.0-rc.1` 基础上补齐 F09 计划中的 L01（真实联网全链路）实跑验证，并修复实测暴露的 git 鉴权阻塞缺陷。
+不新增分析功能，不改动 F01–F08 的统计口径、资格判定与既有命令。
+
+### 新增
+
+- **L01 真实联网全链路验收**（`scripts/smoke_release.py` 新增 `--live` / `--live-token` / `--live-repo` / `--live-window`）：
+  在独立目录与隔离库（独立于开发库 `qwerty.sqlite3` 和演示库 `var/demo/`）中，用独立 worker 与 Web 进程执行
+  Web 提交 `ANALYZE`（目标 `pallets/markupsafe`，窗口 `2024-01-01T00:00:00Z..2024-04-01T00:00:00Z`）→ 真实 GitHub API + 真实
+  git 仓库完成 11 个阶段 → 新快照在总览/仓库列表/关联边/代码分析/统计页可访问 → Web 提交 `EXPORT` → 下载交付包并核对
+  SHA-256（任务结果 / 响应头 / 下载字节）→ `verify_bundle --recompute` 离线复算退出 0。
+  仅在显式 `--live`（或 `--live-token`）且存在 `GITHUB_TOKEN` 时执行；未授权时 L01 记 `NOT_RUN`，默认离线验收不联网。
+- `tests/test_f03_batch1.py`：新增 `test_fetchrepo_git_uses_basic_auth_and_never_prompts`（git 鉴权方式与禁交互断言）。
+- `tests/test_f09_scripts.py`：新增 `test_smoke_script_supports_explicit_live_l01`（`--live` 显式授权参数与 L01 链路标记的静态断言）、
+  `test_smoke_evidence_subset_rerun_keeps_other_checks_same_package`（同一源码包子集复测保留既有记录 / 全量或换包不保留）、
+  `test_demo_spawn_child_has_no_console_window`（demo_spawn 子进程不得分配可见控制台窗口，仅 Windows）。
+
+### 修复
+
+- `core/fetchrepo.py`（L01 真实联网实测复现的阻断缺陷）：
+  - git HTTPS 鉴权头由 `Authorization: Bearer <token>` 改为 `Authorization: basic base64(x-access-token:<token>)`：
+    GitHub 的 git smart HTTP 端点拒绝 Bearer，会退回交互式凭据提示；同时改为 Basic 后真实令牌克隆可一次成功。
+  - 所有 git 子进程（含匿名回退）统一以 `git -c credential.helper=` 调用并设置 `GIT_TERMINAL_PROMPT=0`、`GCM_INTERACTIVE=never`，
+    杜绝在 worker / CI 等无人值守环境弹出 Git Credential Manager 或终端提示而无限阻塞；鉴权被拒时立即失败并匿名回退。
+  - 超时清理改为结束整个进程树（Windows `taskkill /PID <pid> /T /F`），避免残留 `git-remote-https` 等子进程占住管道与仓库锁。
+  - 以上均为内部实现修正，`fetch_repository` 入参/返回结构、令牌只读环境变量且不入日志的约束不变。
+
+- `scripts/smoke_release.py`（L01 状态语义与瞬态网络处理）：
+  - 仅“未授权/无令牌”记 `NOT_RUN`（新增 `CheckNotRun`）；显式 `--live` 实际执行后失败的 L01 记 `FAIL`，
+    汇总返回非零并附失败证据，不再把真实失败误记为 `NOT_RUN`。
+  - 真实网络偶发瞬断（如 `WinError 10060` 连接超时等，任务错误为 `GitHubError: network error`）导致 ANALYZE 终态 `FAILED` 时，
+    按 10s/30s/60s 退避自动重试 ANALYZE（最多 4 次尝试，每次新 `request_id`）；非网络类失败不重试；
+    每次失败的任务与错误保留在隔离库中可查，重试事实与失败任务摘要写入 L01 的 `actual`。
+    网络路径实测：直连 `api.github.com` 阵发超时，但经本机代理时 `git clone` 以 `TLS connect error … unexpected eof` 失败、
+    直连 5s 成功，故 L01 直连执行（不设 `HTTP(S)_PROXY`），由内置退避重试跨越抖动窗口。
+  - `write_evidence` 合并规则：同一源码包（`zip_sha256` 一致）上做子集复测（如 `--checks R01,R02,L01`）时，只替换本次重测项，
+    保留既有 `R01`–`R10` 与 `BUILD-*` 记录并重算汇总；全量运行或源码包已变化时不保留旧记录。
+    这样 L01 失败后可用子集复测（约 4–5 分钟），无需重跑约 7–8 分钟的 R08 全量回归。
+- `scripts/demo_spawn.py`（验收与演示不断弹黑窗）：
+  - 旧实现仅用 `DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP`，`python.exe` 这类控制台程序会为 worker/Web 各分配一个可见的
+    控制台窗口（实测子进程 `GetConsoleWindow()` 非 0 且可见）；窗口一旦被关闭，Web/worker 同时退出，L01 以
+    `URLError: [WinError 10061] 目标计算机积极拒绝` 失败。改用 `CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP`
+    （`CREATE_NO_WINDOW` 与 `DETACHED_PROCESS` 同用会被忽略）后，实测子进程 `GetConsoleWindow()==0`、无窗口，
+    仍不继承调用方标准输出管道句柄；演示模式 `start.ps1` 同样不再弹黑窗。
+
+### 文档
+
+- `docs/F09-acceptance.md`：更新为 `v3.0.0-rc.2` 验收记录，L01 结果由 `NOT_RUN` 更新为 `PASS` 并附实测结论。
+- `docs/F09-quickstart.md` §8、`README.md`、`docs/F09-release-plan.md`：据实说明 L01 已在隔离环境实测通过，
+  保留“无 `--live` 时记 `NOT_RUN`”的口径与自有令牌复现方式。
+
+## [v3.0.0-rc.1] — 2026-12-20 — 工程发布候选（F09）
+
+定位：工程发布、部署完善、开源规范整理与最终交付。不新增业务分析功能，不改动 F01–F08 已验收口径。
+
+### 新增
+
+- **演示配置** `config/demo_settings.py`：数据库、快照、原始响应、worker 工作区、日志与运行时
+  文件全部隔离到 `var/demo/`；`PYREPO_DEMO_MODE = True`；任何指向 `var/demo/` 之外的环境变量
+  覆盖都会在加载时被拒绝（`ImproperlyConfigured`）。
+- **演示模式守卫** `analysis/services/demo.py`：演示模式只允许浏览本地夹具与 `EXPORT` 任务；
+  `jobs.submit` / `jobs.retry` 拒绝 `ANALYZE` 与 `HISTORY`，返回错误码 `DEMO_MODE_RESTRICTED`（HTTP 403）；
+  `pipeline_worker` 在演示模式下使用 `DemoGuardAdapter`，队列中即使出现非 `EXPORT` 任务也不会联网执行。
+- **一键安装与启停脚本**：
+  - `scripts/setup.ps1`：检查环境 → 独立 `.venv` → 安装 `requirements.txt` → `pip check` →
+    Django check → 迁移演示库到 0011 → 登记五套离线夹具 → 验证结果；支持重复执行、中文与空格路径。
+  - `scripts/start.ps1`：前置检查 → 重复启动幂等 → 端口占用只报告不误杀 → 清除 `GITHUB_TOKEN`/`GH_TOKEN`
+    → 启动后台 worker 与 `runserver --noreload` → 健康检查 → 输出地址与停止方式；支持 `-Port`。
+  - `scripts/stop.ps1`：按 `var/demo/runtime/*.json` 校验 PID、启动时间与命令行后结束进程树；重复停止安全。
+  - 辅助脚本：`scripts/demo_spawn.py`（脱离标准输出句柄继承的后台启动器）、`scripts/demo_check.py`（演示环境自检）。
+- **发布白名单与审计**：`scripts/release_manifest.py`（显式目录/后缀白名单、排除规则、必需文件、
+  迁移 0001–0011、五套夹具、敏感内容与本机路径扫描）、`scripts/audit_release.py`（JSON 报告，发现疑似内容只记录文件/类别/行号）。
+- **确定性打包** `scripts/build_release.py`：固定 ZIP 条目顺序/时间/权限，逐文件 SHA-256 写入包内
+  `RELEASE-MANIFEST.json`；输出 `dist/<version>/` 下的源码 ZIP、`SHA256SUMS`、`release-checks.json`；
+  审计不通过或重复构建不一致时拒绝出包。
+- **独立解包验收** `scripts/smoke_release.py`：在含空格与中文的独立目录依次执行 R01–R10
+  （包完整性、安装两次、离线启动、浏览比较、Web 导出与离线复算、启停异常、数据库兼容、全量回归、
+  发布可复现、另一干净目录使用），可选 L01 未执行记 `NOT_RUN`，结果写入 `release-checks.json`。
+- **文档**：重写 `README.md` 为正式项目首页；新增 `docs/F09-quickstart.md`（快速使用与排障）、
+  `THIRD_PARTY_NOTICES.md`（依赖版本、来源、许可证）、本文件；新增 `docs/F09-acceptance.md`（验收记录）。
+- **测试**：新增 `tests/test_f09_*.py`（白名单审计、确定性打包、演示配置隔离、演示模式限制、启停脚本静态检查等）。
+
+### 变更
+
+- `analysis/services/jobs.py`：`submit` / `retry` 增加演示模式守卫（独立配置下 `PYREPO_DEMO_MODE` 未设置，行为不变）。
+- `analysis/management/commands/pipeline_worker.py`：演示模式下注入 `DemoGuardAdapter`。
+- `analysis/services/contracts.py`：错误码表新增 `DEMO_MODE_RESTRICTED: 403`。
+- `.github/workflows/test.yml`：补充 Django System Check、空库迁移验证、依赖一致性、发布审计与跨平台 F09 检查，
+  并新增 Windows 任务验证 PowerShell 启动脚本。
+- `.gitignore`：补充运行时/审计/验收临时产物规则。
+- `docs/A4-delivery-index.md`、`docs/F04-F05-joint-acceptance-20261219.md`、`docs/F07-demo.md`：
+  将开发机绝对路径替换为 `<项目根>` 占位符（不改变结论与数值）。
+- `tests/test_f03_batch1.py`：`test_fetchrepo_auth_rejected_falls_back_to_anonymous` 显式注入测试令牌
+  并清除 `GH_TOKEN`，不再依赖本机环境变量（无令牌的干净环境与 CI 可独立通过；不改业务代码）。
+
+### 未改变
+
+- 开发库 `qwerty.sqlite3` 未迁移、未改写；演示数据只在 `var/demo/`。
+- F01–F08 的业务语义、统计口径、资格判定与既有管理命令保持不变。
+- 未创建 Git 标签，未执行 push / 对外发布（需另行授权）。
+
+## [v3.0.0-baseline] — 2026-12-14 — V3.0 源码与文档基线（F01–F08）
+
+- 合并提交 `chore: 建立 PyRepoInsight V3.0 源码与文档基线` 之后的全部 F02–F08 开发成果：
+  GitHub 采集与回放证据（F02）、离线追踪与证据分级（F03）、变更与代码度量（F04）、
+  研究数据集与统计（F05）、历史分析（F06）、Web 操作台（F07）、任务编排/恢复/导出与
+  `verify_bundle --recompute`（F08）。
+- 验收基线（F08.4）：自动化测试 643 通过、3 个 live 用例默认排除、1 个预期警告、
+  Django check 0 issues、迁移 0011（在隔离库验证）。

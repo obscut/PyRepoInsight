@@ -1,0 +1,28 @@
+{
+  "change_run": 4,
+  "collection_run": 4,
+  "f04_input_digest": "7e165394cc4ac0f3aed1d58e840884c3a3c38d4dd14b624ba8efdee512567ce7",
+  "f05_input_digest": "a022e7991dbba6c927b43191ce08f3db670216ea4a8d07cf980ce19ed9f26b29",
+  "fixture": "partial",
+  "git_anchor_sha": "4444444444444444444444444444444444444444",
+  "git_path": "",
+  "qualification": {
+    "legacy_replay": false,
+    "main_statistics_allowed": false,
+    "mode": "RESEARCH",
+    "tier": null
+  },
+  "repository": "fixture/partial",
+  "schema": "v3-fixture-1",
+  "source": "FIXTURE",
+  "trace_run": 4,
+  "versions": {
+    "f03": "F03/1.4",
+    "f04": "F04/1.1",
+    "f05": "F05/1.2",
+    "file_category": "file-category-1",
+    "stats_method": "F05-stats-3"
+  },
+  "window_end": "2020-04-01T00:00:00Z",
+  "window_start": "2020-01-01T00:00:00Z"
+}

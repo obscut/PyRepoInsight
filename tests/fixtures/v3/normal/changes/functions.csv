@@ -1,0 +1,11 @@
+pr,path,qualified_name,class_name,is_async,change_type,match_method,text_changed,logic_changed,unmatched_reason,start_line_before,end_line_before,start_line_after,end_line_after,before_cc,after_cc,delta_cc,before_loc,after_loc,delta_loc,before_sloc,after_sloc,decorators
+11,alpha/core.py,alpha.core.handle,,no,MODIFIED,P1,yes,yes,,10,29,10,30,6,7,1,20,21,1,15,16,
+11,alpha/core.py,alpha.core.cleanup,,no,UNCHANGED,P1,no,no,,32,39,33,40,2,2,0,8,8,0,6,6,
+11,tests/test_core.py,tests.test_core.test_handle,,no,MODIFIED,P1,yes,yes,,1,9,1,13,2,2,0,9,13,4,8,12,
+12,alpha/util.py,alpha.util.split,,no,MODIFIED,P1,yes,yes,,5,22,5,23,4,4,0,18,19,1,14,15,
+12,alpha/util.py,alpha.util.extra,,no,ADDED,UNMATCHED,,,,,,25,31,,2,,,7,,,5,
+12,alpha/new_mod.py,alpha.new_mod.build,,no,ADDED,UNMATCHED,,,,,,1,12,,3,,,12,,,9,
+13,alpha/feature.py,alpha.feature.plan,,no,MODIFIED,P1,yes,yes,,3,17,3,16,5,4,-1,15,14,-1,12,11,
+13,alpha/feature.py,alpha.feature.render,,no,MODIFIED,P2,yes,yes,,19,30,44,57,3,5,2,12,14,2,9,11,
+13,alpha/feature.py,alpha.feature.legacy,,no,UNMATCHED,UNMATCHED,,,AMBIGUOUS_NAME,,,59,62,,1,,,4,,,2,
+13,tests/test_feature.py,tests.test_feature.test_plan,,no,MODIFIED,P1,yes,yes,,1,8,1,9,2,2,0,8,9,1,7,8,

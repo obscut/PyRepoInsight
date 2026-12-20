@@ -1,0 +1,74 @@
+{% extends "analysis/app/base.html" %}
+{% block title %}任务详情 · PyRepoInsight{% endblock %}
+{% block content %}
+
+<section class="card" data-job-status-url="{% url 'app:job-status' job.job_id %}">
+  <h2>任务 {{ job.job_id|slice:":8" }}</h2>
+  <div class="meta-grid">
+    <div class="item"><div class="k">类型</div><div>{{ job.kind }}</div></div>
+    <div class="item"><div class="k">状态</div><div><span class="badge state-{{ job.state }}" data-field="state">{{ job.state }}</span></div></div>
+    <div class="item"><div class="k">阶段</div><div data-field="stage">{{ job.stage|default:"—" }}</div></div>
+    <div class="item"><div class="k">尝试次数</div><div>{{ job.attempt|default:"—" }}</div></div>
+    <div class="item"><div class="k">仓库</div><div>{{ job.repo|default:"—" }}</div></div>
+    <div class="item"><div class="k">UTC 窗口</div><div>{% if job.window_start %}{{ job.window_start }} → {{ job.window_end }}{% else %}—{% endif %}</div></div>
+    <div class="item"><div class="k">关联快照</div><div>{% if job.snapshot_id %}<a href="{% url 'app:snapshot-detail' job.snapshot_id %}">{{ job.snapshot_id|slice:":8" }} →</a>{% else %}—{% endif %}</div></div>
+    <div class="item"><div class="k">创建 / 开始 / 结束</div><div>{{ job.created_at|default:"—" }}<br>{{ job.started_at|default:"—" }}<br>{{ job.finished_at|default:"—" }}</div></div>
+  </div>
+
+  <div style="margin-top:14px">
+    <label>进度</label>
+    <div data-field="progress">
+      {% if job.progress %}
+        <div class="progress"><span style="width:{{ job.progress.percent|default:0 }}%"></span></div>
+        <span class="form-hint">{{ job.progress.done }} / {{ job.progress.total }}（{{ job.progress.percent }}%）</span>
+      {% else %}
+        <span class="form-hint">进度未知：仅显示阶段与已处理数</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div data-field="error" style="margin-top:10px">
+    {% if job.error %}
+      <div class="form-error">[{{ job.error.code }}] {{ job.error.message }}</div>
+    {% endif %}
+  </div>
+
+  {% if job.steps %}
+  <h3 style="margin:18px 0 8px">步骤记录</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>阶段</th><th>尝试</th><th>状态</th><th>进度</th><th>错误</th><th>开始</th><th>结束</th></tr></thead>
+      <tbody>
+      {% for step in job.steps %}
+        <tr>
+          <td data-field="stage-step">{{ step.stage }}</td>
+          <td>{{ step.attempt }}</td>
+          <td><span class="badge state-{{ step.state }}">{{ step.state }}</span></td>
+          <td>{% if step.progress %}{{ step.progress.done }} / {{ step.progress.total }}{% else %}—{% endif %}</td>
+          <td>{% if step.error_code %}<span class="badge danger">{{ step.error_code }}</span> {{ step.error }}{% else %}—{% endif %}</td>
+          <td>{{ step.started_at|default:"—" }}</td>
+          <td>{{ step.finished_at|default:"—" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <div style="margin-top:18px">
+    {% if job.state == 'FAILED' or job.state == 'INTERRUPTED' or job.state == 'PARTIAL' %}
+    <form method="post" action="{% url 'app:job-retry' job.job_id %}" class="form-hint" style="display:inline">
+      {% csrf_token %}
+      <input type="hidden" name="request_id" value="{{ retry_request_id }}">
+      <button type="submit" class="secondary">重试该任务（仅重做未完成阶段）</button>
+    </form>
+    {% elif job.state == 'WAITING_RATE_LIMIT' %}
+    <span class="badge warn">限流等待中，稍后自动重试</span>
+    {% else %}
+    <span class="form-hint">当前状态不可重试；终态任务不会重复入队。</span>
+    {% endif %}
+    <a href="{% url 'app:jobs' %}" style="margin-left:12px">← 返回任务列表</a>
+  </div>
+</section>
+
+{% endblock %}

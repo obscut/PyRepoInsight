@@ -1,0 +1,7 @@
+issue,pr,grade,classification,revoked,evidence_types,evidence_count,reason,conflict_reason
+101,11,A,BUG_FIX,no,"BODY_REFERENCE,CLOSED_BY_PR_REF,CLOSER_PR,CLOSING_ISSUES_REF,LABEL",5,正文引用（关闭关键词）；GraphQL 关闭关联定位该 PR；等级 A：关闭事件+PR 已合并+落地范围已核实+分类明确,
+102,12,A,BUG_FIX,no,"BODY_REFERENCE,CLOSED_BY_PR_REF,CLOSER_PR,CLOSING_ISSUES_REF,LABEL",5,正文引用（关闭关键词）；GraphQL 关闭关联定位该 PR；等级 A：关闭事件+PR 已合并+落地范围已核实+分类明确,
+103,13,A,FEATURE,no,"BODY_REFERENCE,CLOSED_BY_PR_REF,CLOSER_PR,CLOSING_ISSUES_REF,LABEL",5,正文引用（关闭关键词）；GraphQL 关闭关联定位该 PR；等级 A：关闭事件+PR 已合并+落地范围已核实+分类明确,
+104,14,B,BUG_FIX,no,"BODY_REFERENCE,CLOSED_BY_PR_REF",2,正文引用（关闭关键词）；GraphQL 关闭关联无事件时间，最高 B；落地范围未确认,
+105,15,C,UNCLASSIFIED,no,BODY_REFERENCE,1,正文引用；等级 C：仅有普通引用/交叉引用，不推断修复,
+106,16,CONFLICT,MIXED,yes,"BODY_REFERENCE,LABEL",2,证据冲突：正文引用关闭 PR 与标签分类不一致,关闭引用与标签分类冲突（已撤销）

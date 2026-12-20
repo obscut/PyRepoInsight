@@ -1,0 +1,59 @@
+{% extends "analysis/app/base.html" %}
+{% block title %}数据导出 · PyRepoInsight{% endblock %}
+{% block content %}
+
+{% include "analysis/app/partials/snapshot_meta.html" %}
+
+<section class="card">
+  <h2>产物清单（{{ total }}）</h2>
+  <p class="hint">下载经网关 open_artifact 校验：仅允许访问本快照产物，字节数与 SHA-256 不一致时拒绝；页面与链接不暴露服务器文件路径。</p>
+  {% if snapshot.meta.snapshot_digest %}
+  <p class="form-hint">快照清单摘要：<code>{{ snapshot.meta.snapshot_digest }}</code></p>
+  {% endif %}
+</section>
+
+{% if artifacts %}
+<div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>区块</th><th>产物类型</th><th class="num">版本</th><th>文件名</th><th>内容类型</th>
+      <th class="num">大小</th><th>SHA-256（前 12 位）</th><th>登记时间</th><th>下载</th>
+    </tr></thead>
+    <tbody>
+    {% for a in artifacts %}
+      <tr>
+        <td><span class="badge muted">{{ a.section }}</span></td>
+        <td><code>{{ a.kind }}</code></td>
+        <td class="num">{{ a.revision|default:"—" }}</td>
+        <td><code>{{ a.filename }}</code></td>
+        <td>{{ a.content_type|default:"—" }}</td>
+        <td class="num">{{ a.bytes|default:"—" }}</td>
+        <td><code>{{ a.sha256|slice:":12" }}</code></td>
+        <td>{{ a.created_at|default:"—" }}</td>
+        <td>
+          <a href="{% url 'app:artifact-download' snapshot.meta.snapshot_id a.artifact_id %}">
+            {% if 'bundle' in a.section or 'report_bundle' in a.kind %}↓ 下载 ZIP{% else %}↓ 下载{% endif %}
+          </a>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<section class="card" style="margin-top:18px">
+  <h2>完整性说明</h2>
+  <ul class="warnings" style="margin:0">
+    <li>每个产物登记字节数与 SHA-256；下载时网关重新校验，篡改或缺失返回 ARTIFACT_CORRUPT。</li>
+    <li>CSV / JSON 为脱敏或登记副本；交付包（ZIP）由 F08 任务生成，仅追加不可改写。</li>
+    <li>未生成对应区块时清单中不出现该产物；研究报告不可用时统计页会明确提示。</li>
+  </ul>
+</section>
+{% else %}
+<div class="empty">
+  <h3>暂无可下载产物</h3>
+  <p>该快照尚未登记 CSV / JSON / 报告或交付包；可在 <a href="{% url 'app:jobs' %}">采集任务</a> 中提交 EXPORT 或 HISTORY 任务。</p>
+</div>
+{% endif %}
+
+{% endblock %}

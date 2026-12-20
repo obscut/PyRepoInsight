@@ -1,0 +1,5 @@
+pr,path,qualified_name,class_name,is_async,change_type,match_method,text_changed,logic_changed,unmatched_reason,start_line_before,end_line_before,start_line_after,end_line_after,before_cc,after_cc,delta_cc,before_loc,after_loc,delta_loc,before_sloc,after_sloc,decorators
+21,beta/api.py,beta.api.fetch,,no,MODIFIED,P1,yes,yes,,10,40,10,39,8,7,-1,30,29,-1,22,21,
+21,beta/api.py,beta.api.decode,,no,UNCHANGED,P1,no,no,,42,54,41,53,3,3,0,12,12,0,9,9,
+21,tests/test_api.py,tests.test_api.test_fetch,,no,MODIFIED,P1,yes,yes,,1,10,1,13,2,2,0,10,13,3,9,12,
+22,beta/cache.py,beta.cache.get,,no,MODIFIED,P1,yes,yes,,5,18,5,22,4,5,1,14,18,4,11,14,

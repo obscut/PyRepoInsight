@@ -1,0 +1,161 @@
+{
+  "audit": {
+    "bug_sample": [],
+    "correct_count": null,
+    "feature_sample": [],
+    "notes": "",
+    "reviewer": "",
+    "sample_count": 0
+  },
+  "collection_run": 2,
+  "counts": {
+    "edges": 2,
+    "exclusions": 0,
+    "f04_input": 2,
+    "gaps": 0,
+    "grade_a": 2,
+    "grade_b": 0,
+    "grade_c": 0,
+    "grade_conflict": 0,
+    "grade_unknown": 0,
+    "landings": 2,
+    "landings_confirmed": 2
+  },
+  "evidence_audit": {
+    "b_with_confirmed_landing": 0,
+    "closures_with_commit_id": 0,
+    "issues_with_closing_event_link": 0,
+    "observed_issue_closures": 0
+  },
+  "evidence_manifest_sha256": "8daa0439aaeed880cc11a605c02a049a2bbdbc31684021de632516e329f36f71",
+  "f04_input": [
+    {
+      "after_sha": "9d4655b16c046a8d759d496b87c952d676f7b551",
+      "base_sha": "25638a3559b81061ba2e5d6cf15606a4ee013789",
+      "before_sha": "c49c789eb271156c4a360138dc37ed3f53734345",
+      "classification": "BUG_FIX",
+      "evidence": [
+        {
+          "locator_hash": "20848f6964f502b75a38121c75da39eec324a991",
+          "source_key": "191a26736ce114ccac8254442c10590c9bb1d41f",
+          "source_stream": "fixture",
+          "type": "BODY_REFERENCE"
+        },
+        {
+          "locator_hash": "c56e3be9013ad59ef4de6e5b81f8b73969232c2b",
+          "source_key": "c15ba555159fb973eb00ff6b6353315bc864db8d",
+          "source_stream": "fixture",
+          "type": "CLOSED_BY_PR_REF"
+        },
+        {
+          "locator_hash": "1eef91a807ba798cd10f1f2f70849b4fd113818c",
+          "source_key": "11216b48aafb53f494c9c162bc96c30655c7f599",
+          "source_stream": "fixture",
+          "type": "CLOSER_PR"
+        },
+        {
+          "locator_hash": "d11be634c769d3b137cd6f9a14940b624b047205",
+          "source_key": "e9207a03a710e0c4569efa84281528d2b4b7acaa",
+          "source_stream": "fixture",
+          "type": "CLOSING_ISSUES_REF"
+        },
+        {
+          "locator_hash": "5d3a0519f28179f64679ed268dd064727882c605",
+          "source_key": "03597d57001873716c3af3a3908326b23127486e",
+          "source_stream": "fixture",
+          "type": "LABEL"
+        }
+      ],
+      "head_sha": "71fc57c791ed9baa1bde63eb2b8e52adb7375afe",
+      "issue": 201,
+      "issues": [
+        201
+      ],
+      "landed_commits": [
+        "fb92457a250a6c6b2048461378d0b28d4fd3745f"
+      ],
+      "pr": 21,
+      "repository": "fixture/beta",
+      "verification_method": "SQUASH_SINGLE_PARENT_PR_MESSAGE"
+    },
+    {
+      "after_sha": "2cefe2dba35042ccd1dac2728f0edc88f4e413b1",
+      "base_sha": "9d80560245da01e40ca5e8e4e4391415006233a3",
+      "before_sha": "0e9e77d97600757b592eacaa5c31b29c3ce8beef",
+      "classification": "FEATURE",
+      "evidence": [
+        {
+          "locator_hash": "863d59e41e3d165aaae69061f8cf7d6c6db33ea8",
+          "source_key": "c44a395eaddfdceee8e8b36fa99a41f6cb506fd6",
+          "source_stream": "fixture",
+          "type": "BODY_REFERENCE"
+        },
+        {
+          "locator_hash": "e9829abfa293ac75bb7ccf07ed7f1136a46fd883",
+          "source_key": "ea18ce76ecbbb6b12fb7c9e3de9c84732ab5d2fe",
+          "source_stream": "fixture",
+          "type": "CLOSED_BY_PR_REF"
+        },
+        {
+          "locator_hash": "70e8e5879248678741272c7c8424c3a1e1c419bf",
+          "source_key": "be88f684954022110c9e14b7edbddb221534a447",
+          "source_stream": "fixture",
+          "type": "CLOSER_PR"
+        },
+        {
+          "locator_hash": "dcb446c39454aa82fda5b6ec252eab642a769a79",
+          "source_key": "c72beb5ea14c5143d444ec50c5a43b73b469b08f",
+          "source_stream": "fixture",
+          "type": "CLOSING_ISSUES_REF"
+        },
+        {
+          "locator_hash": "2399c3cbf3daa7b9289c52b0aeba9e1c5bec81ec",
+          "source_key": "939c029a4ad3b3af1c11aec2a3ec81676b5aac91",
+          "source_stream": "fixture",
+          "type": "LABEL"
+        }
+      ],
+      "head_sha": "fbc9ec7f24da1a46e417b68bf1859b980d767b69",
+      "issue": 202,
+      "issues": [
+        202
+      ],
+      "landed_commits": [
+        "026bbf2617f3df52773dc364f282c6b4eb4d14f0"
+      ],
+      "pr": 22,
+      "repository": "fixture/beta",
+      "verification_method": "SQUASH_SINGLE_PARENT_PR_MESSAGE"
+    }
+  ],
+  "gaps": {
+    "cross_repo_references": [],
+    "fork_deleted_prs": [],
+    "missing_closing_events": [],
+    "missing_referenced_objects": [],
+    "out_of_window_prs": [],
+    "targetless_events": [],
+    "unowned_references": []
+  },
+  "git_anchor_sha": "2222222222222222222222222222222222222222",
+  "manifest_sha256": "f2e2fb1c4054e3a84801a669dbfe0ba52cdc540b45ee93c79c368e5c2123940e",
+  "mode": "RESEARCH",
+  "repository": "fixture/beta",
+  "rq1": {
+    "coverage": 1.0,
+    "coverage_reported": true,
+    "denominator": 2,
+    "keyword_fallback": {
+      "coverage": null,
+      "coverage_reported": false,
+      "denominator": 0,
+      "numerator": 0
+    },
+    "manual_review_count": 0,
+    "numerator": 2,
+    "sample_set": "STRICT_LABEL"
+  },
+  "rule_version": "F03/1.4",
+  "schema": "F03-summary-1",
+  "trace_run": 2
+}

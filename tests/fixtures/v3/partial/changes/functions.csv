@@ -1,0 +1,2 @@
+pr,path,qualified_name,class_name,is_async,change_type,match_method,text_changed,logic_changed,unmatched_reason,start_line_before,end_line_before,start_line_after,end_line_after,before_cc,after_cc,delta_cc,before_loc,after_loc,delta_loc,before_sloc,after_sloc,decorators
+31,partial/mod.py,partial.mod.run,,no,MODIFIED,P1,yes,yes,,4,19,4,21,5,6,1,16,18,2,12,14,

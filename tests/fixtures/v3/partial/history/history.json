@@ -1,0 +1,86 @@
+{
+  "anchor": "4444444444444444444444444444444444444444",
+  "completeness": {
+    "affected_metrics": [
+      "touches",
+      "months.added",
+      "months.deleted",
+      "hotspots",
+      "bugs_per_100_landings"
+    ],
+    "commits_completed": true,
+    "diffs_completed": false,
+    "missing_objects": [
+      "6f78804522c19eded7b3195e4f6bfebc371f91ec"
+    ],
+    "reasons": [
+      "git diff-tree 失败：缺少父对象（浅克隆或对象缺失），受影响指标不可比较；提交遍历已完成"
+    ]
+  },
+  "gaps": [
+    {
+      "affected_metrics": [
+        "touches",
+        "hotspots"
+      ],
+      "code": "MISSING_OBJECT",
+      "reason": "差分明细缺失，未用 0 代替",
+      "sha": "6f78804522c19eded7b3195e4f6bfebc371f91ec"
+    }
+  ],
+  "git_version": "git version 2.55.0",
+  "history_rule": "history-1",
+  "input_digest": "af7787928169a4c9f234479a7e8cf4e35bf9e8bf07aa9af61c8df46023aa6f93",
+  "metrics": {
+    "bugs_per_100_landings": {
+      "available": false,
+      "denominator": null,
+      "note": "差分明细不完整且缺少 F05，指标不可用，不记为 0。",
+      "numerator": null,
+      "reason": "HISTORY_INCOMPLETE",
+      "unit": "per_100_landings",
+      "value": null
+    }
+  },
+  "protocol": {
+    "compare_protocol": "compare-1",
+    "file_category_rule": "file-category-1",
+    "first_parent": true,
+    "group_definition": "BUG_FIX|FEATURE strict-label primary; others excluded",
+    "history_rule": "history-1",
+    "rename_threshold": 50,
+    "time_field": "committer_date_utc",
+    "versions": {
+      "f03": "F03/1.4",
+      "f04": "F04/1.1",
+      "f05": "F05/1.2",
+      "stats_method": "F05-stats-3"
+    },
+    "window_end": "2020-04-01T00:00:00Z",
+    "window_start": "2020-01-01T00:00:00Z"
+  },
+  "protocol_digest": "0ffb7aa21cc94fcd67d81d8a4820c091f572605f190c1322c15e195244207b51",
+  "repo": "fixture/partial",
+  "schema": "F06-history-1",
+  "source": {
+    "change_run": 4,
+    "collection_run": 4,
+    "trace_run": 4
+  },
+  "totals": {
+    "added": null,
+    "binary_files_not_counted": null,
+    "binary_touches": null,
+    "commits": 1,
+    "deleted": null,
+    "merges": 0,
+    "months": 3,
+    "paths": null,
+    "text_churn": null,
+    "touches": null
+  },
+  "window": {
+    "end": "2020-04-01T00:00:00Z",
+    "start": "2020-01-01T00:00:00Z"
+  }
+}

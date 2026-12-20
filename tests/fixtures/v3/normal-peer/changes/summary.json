@@ -1,0 +1,86 @@
+{
+  "before_snapshot": {
+    "files": 2,
+    "files_detail": [
+      {
+        "path": "beta/api.py",
+        "pr": 21,
+        "reason": "OK"
+      },
+      {
+        "path": "beta/cache.py",
+        "pr": 22,
+        "reason": "OK"
+      }
+    ],
+    "reasons": {
+      "OK": 2
+    },
+    "scope": "PRODUCTION",
+    "valid": 2,
+    "validity_rate": 1.0
+  },
+  "collection_run": 2,
+  "counts": {
+    "added_functions": 0,
+    "added_lines": 16,
+    "ast_error_files": 0,
+    "binary_files": 0,
+    "changed_functions": 3,
+    "changesets": 2,
+    "changesets_failed": 0,
+    "churn": 19,
+    "deleted_functions": 0,
+    "deleted_lines": 3,
+    "file_categories": {
+      "CONFIGURATION": 0,
+      "DOCUMENTATION": 1,
+      "PRODUCTION": 2,
+      "TEST": 1
+    },
+    "files": 3,
+    "functions": 4,
+    "issues_mapped": 2,
+    "logic_changed_functions": 3,
+    "matched_functions": 4,
+    "modified_functions": 3,
+    "non_python_files": 1,
+    "other_churn": 1,
+    "other_files": 1,
+    "production_changed_functions": 2,
+    "production_churn": 15,
+    "production_files": 2,
+    "read_error_files": 0,
+    "renamed_functions": 0,
+    "test_changed_functions": 1,
+    "test_churn": 3,
+    "test_files": 1,
+    "total_churn": 19,
+    "total_files": 4,
+    "unchanged_functions": 1,
+    "unmatched_functions": 0
+  },
+  "f03_rule_version": "F03/1.4",
+  "failures": [],
+  "git_anchor_sha": "2222222222222222222222222222222222222222",
+  "input_digest": "11c88a1476eff161bca7843a814f36975df7014ec00763178703f8ae710fe425",
+  "rejections": [],
+  "repository": "fixture/beta",
+  "rule_version": "F04/1.1",
+  "schema": "F04-summary-2",
+  "skipped": [
+    {
+      "path": "README.md",
+      "pr": 22,
+      "reason": "非 Python 文件，保留 diff 统计（LOC 增删）跳过 AST",
+      "status": "SKIPPED_NON_PYTHON"
+    }
+  ],
+  "state": "SUCCESS",
+  "tool_versions": {
+    "python": "3.13.15",
+    "radon": "6.0.1"
+  },
+  "trace_run": 2,
+  "unmatched_function_rows": []
+}

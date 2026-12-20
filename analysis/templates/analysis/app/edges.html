@@ -1,0 +1,101 @@
+{% extends "analysis/app/base.html" %}
+{% block title %}缺陷关联 · PyRepoInsight{% endblock %}
+{% block content %}
+
+{% include "analysis/app/partials/snapshot_meta.html" %}
+
+<section class="card">
+  <h2>关联边（{{ rows.total }}）</h2>
+  <form method="get" action="" class="form-grid">
+    <div><label for="f-issue">Issue 号</label><input id="f-issue" name="issue" value="{{ filters.issue|default:'' }}" placeholder="如 101"></div>
+    <div><label for="f-pr">PR 号</label><input id="f-pr" name="pr" value="{{ filters.pr|default:'' }}" placeholder="整数 PR 号"></div>
+    <div>
+      <label for="f-grade">等级</label>
+      <select id="f-grade" name="grade">
+        <option value="">全部</option>
+        <option value="A" {% if filters.grade == 'A' %}selected{% endif %}>A</option>
+        <option value="B" {% if filters.grade == 'B' %}selected{% endif %}>B</option>
+        <option value="C" {% if filters.grade == 'C' %}selected{% endif %}>C</option>
+        <option value="CONFLICT" {% if filters.grade == 'CONFLICT' %}selected{% endif %}>CONFLICT</option>
+        <option value="UNKNOWN" {% if filters.grade == 'UNKNOWN' %}selected{% endif %}>UNKNOWN</option>
+      </select>
+    </div>
+    <div><label for="f-cls">分类</label><input id="f-cls" name="classification" value="{{ filters.classification|default:'' }}" placeholder="BUG_FIX / FEATURE …"></div>
+    <div>
+      <label for="f-rev">已撤销</label>
+      <select id="f-rev" name="revoked">
+        <option value="">全部</option>
+        <option value="yes" {% if filters.revoked == 'yes' %}selected{% endif %}>是</option>
+        <option value="no" {% if filters.revoked == 'no' %}selected{% endif %}>否</option>
+      </select>
+    </div>
+    <div><label for="f-q">关键词（证据 / 原因 / 冲突）</label><input id="f-q" name="q" value="{{ filters.q|default:'' }}"></div>
+    <div style="align-self:end"><button type="submit" class="secondary">筛选</button></div>
+  </form>
+  <p class="hint">筛选与排序在服务端完成；Issue→PR→Commit 落地信息见每条记录展开块。</p>
+</section>
+
+{% if rows.items %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th><a href="{{ sort_urls.issue }}">Issue</a></th>
+        <th><a href="{{ sort_urls.pr }}">PR</a></th>
+        <th><a href="{{ sort_urls.grade }}">等级</a></th>
+        <th><a href="{{ sort_urls.classification }}">分类</a></th>
+        <th><a href="{{ sort_urls.revoked }}">撤销</a></th>
+        <th>证据（数量）</th>
+        <th>落地信息（PR 落地）</th>
+        <th>排除原因</th>
+        <th>备注 / 冲突原因</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for row in rows.items %}
+      <tr>
+        <td><code>#{{ row.issue }}</code></td>
+        <td><code>#{{ row.pr }}</code></td>
+        <td><span class="badge {% if row.grade == 'A' %}ok{% elif row.grade == 'CONFLICT' %}danger{% else %}muted{% endif %}">{{ row.grade }}</span></td>
+        <td>{{ row.classification|default:"—" }}</td>
+        <td>{% if row.revoked %}<span class="badge danger">是</span>{% else %}否{% endif %}</td>
+        <td>
+          {% for t in row.evidence_types_list %}<span class="badge muted">{{ t }}</span> {% endfor %}
+          <div class="form-hint">证据数 {{ row.evidence_count|default:"—" }}</div>
+        </td>
+        <td>
+          {% if row.landing %}
+            <div><span class="badge {% if row.landing.scope_status == 'CONFIRMED' %}ok{% elif row.landing.scope_status == 'UNVERIFIED' %}warn{% else %}danger{% endif %}">{{ row.landing.scope_status }}</span></div>
+            <div class="form-hint">{{ row.landing.merge_strategy }} · {{ row.landing.verification_method }}</div>
+            <div class="form-hint">base <code>{{ row.landing.base_sha|slice:":8" }}</code> → head <code>{{ row.landing.head_sha|slice:":8" }}</code></div>
+            {% if row.landing.landed_commits %}<div class="form-hint">落地提交：{% for c in row.landing.landed_commits %}<code>{{ c|slice:":8" }}</code> {% endfor %}</div>{% endif %}
+            {% if row.landing.error_reason %}<div class="form-hint">{{ row.landing.error_reason }}</div>{% endif %}
+          {% else %}
+            <span class="form-hint">无落地记录</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if row.exclusion_reasons %}
+            {% for reason in row.exclusion_reasons %}<div class="form-hint">{{ reason }}</div>{% endfor %}
+          {% else %}—{% endif %}
+        </td>
+        <td>{{ row.reason|default:"" }}{% if row.conflict_reason %}<div class="form-hint">{{ row.conflict_reason }}</div>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="pager">
+  {% if page_urls.prev %}<a href="{{ page_urls.prev }}">上一页</a>{% else %}<a class="disabled">上一页</a>{% endif %}
+  <span>第 {{ rows.page }} 页 / 共 {{ rows.total }} 条（每页 {{ rows.size }}）</span>
+  {% if page_urls.next %}<a href="{{ page_urls.next }}">下一页</a>{% else %}<a class="disabled">下一页</a>{% endif %}
+</div>
+{% else %}
+<div class="empty">
+  <h3>没有匹配的关联边</h3>
+  <p>调整筛选条件；若该快照缺少 F03 追踪结果，页面会给出明确不可用提示。</p>
+</div>
+{% endif %}
+
+{% endblock %}

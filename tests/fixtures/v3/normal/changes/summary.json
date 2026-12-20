@@ -1,0 +1,103 @@
+{
+  "before_snapshot": {
+    "files": 4,
+    "files_detail": [
+      {
+        "path": "alpha/core.py",
+        "pr": 11,
+        "reason": "OK"
+      },
+      {
+        "path": "alpha/util.py",
+        "pr": 12,
+        "reason": "OK"
+      },
+      {
+        "path": "alpha/new_mod.py",
+        "pr": 12,
+        "reason": "NO_BLOCKS"
+      },
+      {
+        "path": "alpha/feature.py",
+        "pr": 13,
+        "reason": "OK"
+      }
+    ],
+    "reasons": {
+      "ADDED": 1,
+      "OK": 3
+    },
+    "scope": "PRODUCTION",
+    "valid": 3,
+    "validity_rate": 0.75
+  },
+  "collection_run": 1,
+  "counts": {
+    "added_functions": 2,
+    "added_lines": 35,
+    "ast_error_files": 0,
+    "binary_files": 0,
+    "changed_functions": 9,
+    "changesets": 3,
+    "changesets_failed": 0,
+    "churn": 43,
+    "deleted_functions": 0,
+    "deleted_lines": 8,
+    "file_categories": {
+      "CONFIGURATION": 1,
+      "DOCUMENTATION": 1,
+      "PRODUCTION": 4,
+      "TEST": 2
+    },
+    "files": 6,
+    "functions": 10,
+    "issues_mapped": 3,
+    "logic_changed_functions": 6,
+    "matched_functions": 7,
+    "modified_functions": 6,
+    "non_python_files": 2,
+    "other_churn": 3,
+    "other_files": 2,
+    "production_changed_functions": 7,
+    "production_churn": 29,
+    "production_files": 4,
+    "read_error_files": 0,
+    "renamed_functions": 0,
+    "test_changed_functions": 2,
+    "test_churn": 11,
+    "test_files": 2,
+    "total_churn": 43,
+    "total_files": 8,
+    "unchanged_functions": 1,
+    "unmatched_functions": 1
+  },
+  "f03_rule_version": "F03/1.4",
+  "failures": [],
+  "git_anchor_sha": "1111111111111111111111111111111111111111",
+  "input_digest": "fd6158b855ecd0cf8bd54ccd4bd5a2ee3f658b6629ab27a4c506b60629f8dfde",
+  "rejections": [],
+  "repository": "fixture/alpha",
+  "rule_version": "F04/1.1",
+  "schema": "F04-summary-2",
+  "skipped": [
+    {
+      "path": "README.md",
+      "pr": 12,
+      "reason": "非 Python 文件，保留 diff 统计（LOC 增删）跳过 AST",
+      "status": "SKIPPED_NON_PYTHON"
+    },
+    {
+      "path": "setup.cfg",
+      "pr": 13,
+      "reason": "非 Python 文件，保留 diff 统计（LOC 增删）跳过 AST",
+      "status": "SKIPPED_NON_PYTHON"
+    }
+  ],
+  "state": "SUCCESS",
+  "tool_versions": {
+    "python": "3.13.15",
+    "radon": "6.0.1"
+  },
+  "trace_run": 1,
+  "unmatched_function_rows": []
+}
