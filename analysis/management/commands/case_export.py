@@ -242,7 +242,8 @@ class Command(BaseCommand):
             "limits": [
                 "关闭/合并时间未随 F03 CSV 导出，evidence 时间字段记 null。",
                 "P1 仅文本/逻辑签名匹配，未做结构相似度匹配；歧义不配对。",
-                "MI、Halstead 未实现，不在本案例文档中估算。",
+                "Halstead（V/D/E）与文件级 MI 采用 radon 6.0.1 口径；radon HalsteadVisitor "
+            "算子/操作数覆盖有限，简单片段可能计为 0；不可估时为 null + reason，不补零。",
             ],
         }
 

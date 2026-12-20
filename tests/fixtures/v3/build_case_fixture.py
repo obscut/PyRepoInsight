@@ -32,50 +32,99 @@ def control(if_=0, for_=0, while_=0, try_=0, with_=0, match_=0, returns=0, early
             "match": match_, "returns": returns, "early_returns": early}
 
 
+def _halstead(source):
+    """函数级 Halstead（radon h_visit 口径）；不可估返回 null + reason，不补 0。"""
+    if not source or not source.strip():
+        return {"volume": None, "difficulty": None, "effort": None,
+                "reason": "EMPTY_SOURCE"}
+    try:
+        from radon.metrics import h_visit
+        rep = h_visit(source).total
+        return {"volume": round(rep.volume, 2),
+                "difficulty": round(rep.difficulty, 2),
+                "effort": round(rep.effort, 2), "reason": ""}
+    except Exception as exc:
+        return {"volume": None, "difficulty": None, "effort": None,
+                "reason": f"HALSTEAD_UNAVAILABLE: {type(exc).__name__}"}
+
+
+def _mi(source):
+    """文件级 MI（radon mi_visit，归一化 0–100）+ mi_rank；不可估返回 null。"""
+    if not source or not source.strip():
+        return {"mi": None, "mi_rank": None, "reason": "EMPTY_SOURCE"}
+    try:
+        from radon.metrics import mi_rank, mi_visit
+        score = mi_visit(source, True)
+        return {"mi": round(score, 2), "mi_rank": mi_rank(score), "reason": ""}
+    except Exception as exc:
+        return {"mi": None, "mi_rank": None,
+                "reason": f"MI_UNAVAILABLE: {type(exc).__name__}"}
+
+
+NON_PYTHON_MI = {"mi": None, "mi_rank": None, "reason": "NOT_PYTHON"}
+
+# 夹具为合成示例：用代表性源码片段经 radon 演示 Halstead/MI 口径；
+# 真实案例数值以 core/case_metrics 对只读 Git 对象的实测为准。
+FUNC_SOURCE = (
+    "def decode(self, data):\n"
+    "    if not data:\n"
+    "        return b''\n"
+    "    return self._decompress(data)\n"
+)
+
+
+def path_source(path: str) -> str:
+    """文件级 MI 的代表性片段（夹具不保存真实文件源码，统一用演示片段）。"""
+    return FUNC_SOURCE
+
+
 def side(sha_value, path, loc, sloc, max_nesting, max_block_cc, max_function_cc,
-         ctrl, status="OK", exists=True):
+         ctrl, status="OK", exists=True, mi=None):
+    if mi is None:
+        mi = NON_PYTHON_MI if status == "SKIPPED_NON_PYTHON" else _mi(path_source(path))
     if not exists:
         return {"sha": sha_value, "exists": False, "path": path, "loc": None,
                 "sloc": None, "max_nesting": None, "max_block_cc": None,
-                "max_function_cc": None, "control": None,
+                "max_function_cc": None, "control": None, "mi": mi,
                 "analysis_status": status}
     return {"sha": sha_value, "exists": True, "path": path, "loc": loc,
             "sloc": sloc, "max_nesting": max_nesting,
             "max_block_cc": max_block_cc, "max_function_cc": max_function_cc,
-            "control": ctrl, "analysis_status": status}
+            "control": ctrl, "mi": mi, "analysis_status": status}
 
 
 def func(before_loc, before_sloc, cc, max_nesting, ctrl,
-         start, end, loc=None, sloc=None):
+         start, end, loc=None, sloc=None, halstead=None):
     return {"loc": loc if loc is not None else (None if before_loc is None else before_loc),
             "sloc": sloc if sloc is not None else (None if before_sloc is None else before_sloc),
             "cc": cc, "max_nesting": max_nesting, "control": ctrl,
+            "halstead": halstead or _halstead(FUNC_SOURCE),
             "start_line": start, "end_line": end}
 
 
 def pair_matched(qualified_name, before, after, delta, method="P1"):
+    keys = ("loc", "sloc", "cc", "max_nesting", "control", "halstead")
     return {"status": "matched", "match_method": method,
             "qualified_name": qualified_name,
             "start_line_before": before["start_line"],
             "end_line_before": before["end_line"],
             "start_line_after": after["start_line"],
             "end_line_after": after["end_line"],
-            "before": {k: before[k] for k in ("loc", "sloc", "cc", "max_nesting", "control")},
-            "after": {k: after[k] for k in ("loc", "sloc", "cc", "max_nesting", "control")},
+            "before": {k: before[k] for k in keys},
+            "after": {k: after[k] for k in keys},
             "delta": delta, "reason": ""}
 
 
 def pair_absent(status, reason, qualified_name=None, before=None, after=None):
+    keys = ("loc", "sloc", "cc", "max_nesting", "control", "halstead")
     return {"status": status, "match_method": "P1" if status in ("added", "deleted") else None,
             "qualified_name": qualified_name,
             "start_line_before": before["start_line"] if before else None,
             "end_line_before": before["end_line"] if before else None,
             "start_line_after": after["start_line"] if after else None,
             "end_line_after": after["end_line"] if after else None,
-            "before": ({k: before[k] for k in ("loc", "sloc", "cc", "max_nesting", "control")}
-                       if before else None),
-            "after": ({k: after[k] for k in ("loc", "sloc", "cc", "max_nesting", "control")}
-                      if after else None),
+            "before": ({k: before[k] for k in keys} if before else None),
+            "after": ({k: after[k] for k in keys} if after else None),
             "delta": None, "reason": reason}
 
 

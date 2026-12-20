@@ -13,6 +13,9 @@
   缺对象 MISSING_SOURCE；
 - 函数配对：复用 core.change_match 的保守确定性规则（P1 逻辑签名/文本，P2
   重命名文件启发式）；同名多候选或移动导致歧义 → ambiguous + reason，不任选。
+- 函数级 Halstead（Volume / Difficulty / Effort，radon h_visit 口径）与文件级
+  Maintainability Index（radon mi_visit，归一化 0–100）；非 Python / AST 失败 /
+  不可估算时返回 null 并带 reason，不补 0。
 """
 from __future__ import annotations
 
@@ -42,6 +45,14 @@ STATUS_MISSING_SOURCE = "MISSING_SOURCE"
 STATUS_SKIPPED_NON_PYTHON = "SKIPPED_NON_PYTHON"
 STATUS_BINARY = "SKIPPED_BINARY"
 
+# 不可估原因（Halstead / MI 子字段 reason；与文件 analysis_status 区分）
+REASON_NOT_PYTHON = "NOT_PYTHON"
+REASON_AST_ERROR = "AST_ERROR"
+REASON_MISSING_SOURCE = "MISSING_SOURCE"
+REASON_EMPTY_SOURCE = "EMPTY_SOURCE"
+REASON_HALSTEAD_UNAVAILABLE = "HALSTEAD_UNAVAILABLE"
+REASON_MI_UNAVAILABLE = "MI_UNAVAILABLE"
+
 PYTHON_SUFFIXES = (".py", ".pyi")
 
 
@@ -68,6 +79,60 @@ def sloc_of(text: str) -> Optional[int]:
         return analyze(text).sloc
     except Exception:
         return None
+
+
+# --------------------------------------------------------------------------- #
+# Halstead（函数级）与 Maintainability Index（文件级）
+# 口径（radon 6.0.1）：
+#   Halstead: volume = N * log2(h)；difficulty = h1/2 * N2/h2；effort = D * V；
+#   MI: mi_compute 计算未归一化 nn_mi 后 *100/171 并截断到 [0,100]，此处取
+#   归一化 0–100 分值；mi_rank 字母由 radon.metrics.mi_rank 给出。
+# 纯函数、离线、确定性：输入源码文本，不依赖磁盘绝对路径；不可估返回 null+reason。
+# --------------------------------------------------------------------------- #
+
+def _round2(value: float) -> float:
+    return round(float(value), 2)
+
+
+def halstead_of(source: str) -> Dict[str, Optional[float]]:
+    """函数级 Halstead：volume / difficulty / effort。
+
+    返回 ``{"volume", "difficulty", "effort", "reason"}``；任一不可估时三项为
+    ``None`` 且 ``reason`` 非空（绝不补 0）。
+    """
+    if source is None or not source.strip():
+        return {"volume": None, "difficulty": None, "effort": None,
+                "reason": REASON_EMPTY_SOURCE}
+    # 方法/嵌套函数源码保留了原始缩进，先按公共前缀去缩进再解析（与 SLOC 口径一致）。
+    source = textwrap.dedent(source)
+    try:
+        from radon.metrics import h_visit
+        report = h_visit(source).total
+        return {
+            "volume": _round2(report.volume),
+            "difficulty": _round2(report.difficulty),
+            "effort": _round2(report.effort),
+            "reason": "",
+        }
+    except Exception as exc:  # 语法错误 / 访客异常等：标记不可估
+        return {"volume": None, "difficulty": None, "effort": None,
+                "reason": f"{REASON_HALSTEAD_UNAVAILABLE}: {type(exc).__name__}"}
+
+
+def maintainability_of(source: str) -> Dict[str, Optional[object]]:
+    """文件级 MI（归一化 0–100）+ radon mi_rank 字母。
+
+    返回 ``{"mi", "mi_rank", "reason"}``；不可估时 ``mi``/``mi_rank`` 为 ``None``。
+    """
+    if source is None or not source.strip():
+        return {"mi": None, "mi_rank": None, "reason": REASON_EMPTY_SOURCE}
+    try:
+        from radon.metrics import mi_rank, mi_visit
+        score = mi_visit(source, True)
+        return {"mi": _round2(score), "mi_rank": mi_rank(score), "reason": ""}
+    except Exception as exc:
+        return {"mi": None, "mi_rank": None,
+                "reason": f"{REASON_MI_UNAVAILABLE}: {type(exc).__name__}"}
 
 
 # --------------------------------------------------------------------------- #
@@ -237,6 +302,7 @@ def _function_metrics(fn: FunctionInfo, ccs: Dict[tuple, int]) -> dict:
         "cc": int(cc) if cc is not None else None,
         "max_nesting": nesting,
         "control": control,
+        "halstead": halstead_of(fn.source),
     }
 
 
@@ -253,6 +319,7 @@ class FileMetrics:
     max_function_cc: Optional[int] = None
     control: Optional[Dict[str, int]] = None
     functions: List[dict] = field(default_factory=list)
+    mi: Optional[Dict[str, Optional[object]]] = None
     analysis_status: str = STATUS_OK
     error: str = ""
     is_python: bool = True
@@ -265,12 +332,14 @@ def analyze_source(text: str, path: str = "") -> FileMetrics:
         # 非 Python：保留 loc/sloc，其余 null（契约 §6 验收样例 1032）。
         fm = FileMetrics(
             loc=loc_of(text), sloc=sloc_of(text),
+            mi={"mi": None, "mi_rank": None, "reason": REASON_NOT_PYTHON},
             analysis_status=STATUS_SKIPPED_NON_PYTHON, is_python=False)
         return fm
 
     info = collect_functions(text)
     if info.error or info.tree is None:
         return FileMetrics(
+            mi={"mi": None, "mi_rank": None, "reason": REASON_AST_ERROR},
             analysis_status=STATUS_AST_ERROR,
             error=info.error or "AST 解析失败", is_python=True)
 
@@ -295,6 +364,7 @@ def analyze_source(text: str, path: str = "") -> FileMetrics:
         max_block_cc=max_block_cc(info.tree),
         max_function_cc=max_function_cc(info.tree),
         control=control_total, functions=functions,
+        mi=maintainability_of(text),
         analysis_status=STATUS_OK, is_python=True)
     return fm
 
@@ -345,6 +415,20 @@ def pair_delta(before: Optional[dict], after: Optional[dict]) -> Optional[dict]:
         a = actl.get(ckey)
         out[dkey] = (a - b) if b is not None and a is not None else None
     out["source_lines"] = out["loc"]
+
+    # 函数级 Halstead 子 delta（volume/difficulty/effort）；任一侧缺失为 None。
+    b_h, a_h = before.get("halstead") or {}, after.get("halstead") or {}
+    out["halstead"] = {
+        k: (a_h[k] - b_h[k]) if b_h.get(k) is not None and a_h.get(k) is not None
+        else None
+        for k in ("volume", "difficulty", "effort")
+    }
+    # 文件级 MI 子 delta（归一化 0–100 分值）；任一侧缺失为 None。
+    b_m, a_m = before.get("mi") or {}, after.get("mi") or {}
+    out["maintainability"] = {
+        "mi": (a_m["mi"] - b_m["mi"])
+        if b_m.get("mi") is not None and a_m.get("mi") is not None else None,
+    }
     return out
 
 
