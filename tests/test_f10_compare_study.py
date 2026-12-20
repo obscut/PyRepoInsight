@@ -231,6 +231,12 @@ def test_normal_two_repos_passes(tmp_path):
     assert row["production_top10_touches"] == "3"
     assert row["production_all_touches"] == "3"
     assert row["production_hotspot_concentration"] == "1.0"
+    # 补充 Top3 份额：夹具仅 2 个生产路径（不足 3），触达样本偏小
+    assert row["production_path_count_lt_three"] == "yes"
+    assert row["production_top3_touches"] == "3"
+    assert row["production_top3_concentration"] == "1.0"
+    assert "不足 3" in row["production_top3_note"]
+    assert "样本偏小" in row["production_top3_note"]
     # 严格标签与关键词回退分列
     assert row["bug_strict_value"] == "33.33"
     assert row["bug_strict_numerator"] == "1"
@@ -365,6 +371,9 @@ def test_zero_denominator_outputs_blank(tmp_path):
     assert empty["production_path_count"] == "0"
     assert empty["production_all_touches"] == "0"
     assert empty["production_hotspot_concentration"] == ""
+    assert empty["production_top3_touches"] == "0"
+    assert empty["production_top3_concentration"] == ""
+    assert empty["production_path_count_lt_three"] == "yes"
     assert empty["bug_strict_available"] == "no"
     assert empty["bug_strict_reason"] == "ZERO_DENOMINATOR"
     assert empty["bug_strict_value"] == ""
@@ -396,6 +405,48 @@ def test_strict_and_keyword_not_merged(tmp_path):
         assert o["numerator"] is not None
         # 口径纠正：落地密度指标不得再误用“覆盖率”措辞
         assert "覆盖率" not in o["statement"]
+
+
+def test_top3_concentration_supplementary(tmp_path):
+    rich_hotspots = [
+        {"path": "p1.py", "category": "PRODUCTION", "commit_count": "10",
+         "text_churn": "20", "binary_count": "0",
+         "last_commit_at": "2020-01-20T10:00:00Z"},
+        {"path": "p2.py", "category": "PRODUCTION", "commit_count": "8",
+         "text_churn": "16", "binary_count": "0",
+         "last_commit_at": "2020-01-20T10:00:00Z"},
+        {"path": "p3.py", "category": "PRODUCTION", "commit_count": "6",
+         "text_churn": "12", "binary_count": "0",
+         "last_commit_at": "2020-01-20T10:00:00Z"},
+        {"path": "p4.py", "category": "PRODUCTION", "commit_count": "2",
+         "text_churn": "4", "binary_count": "0",
+         "last_commit_at": "2020-01-20T10:00:00Z"},
+    ]
+    a = build_history(tmp_path / "httpx", "encode/httpx", ANCHOR_A,
+                      hotspots_rows=rich_hotspots)
+    b = build_history(tmp_path / "requests", "psf/requests", ANCHOR_B,
+                      digest="digest-1", hotspots_rows=rich_hotspots)
+    code, _, out = run_study(tmp_path, [("encode/httpx", a),
+                                        ("psf/requests", b)])
+    assert code == 0
+    rows = {r["repo"]: r for r in _read_comparison(out)}
+    row = rows["encode/httpx"]
+    assert row["production_path_count"] == "4"
+    assert row["production_path_count_lt_three"] == "no"
+    # Top10 对 4 个路径饱和为 1.0；Top3 = (10+8+6)/26 = 0.9231
+    assert row["production_top10_touches"] == "26"
+    assert row["production_hotspot_concentration"] == "1.0"
+    assert row["production_top3_touches"] == "24"
+    assert row["production_top3_concentration"] == "0.9231"
+    assert row["production_top3_note"] == ""
+
+    obs = json.loads((out / "observations.json").read_text(encoding="utf-8"))
+    top3_obs = [o for o in obs["observations"]
+                if "production_top3_touches" in o["evidence"]["fields"]]
+    assert len(top3_obs) == 2
+    for o in top3_obs:
+        assert o["numerator"] == 24
+        assert o["denominator"] == 26
 
 
 def test_rerun_byte_identical(tmp_path):
@@ -446,7 +497,10 @@ def test_observations_reconcile_with_csv(tmp_path):
         if "text_churn" in fields:
             assert o["numerator"] == int(row["text_churn"])
             assert o["denominator"] == int(row["commits"])
-        if "production_all_touches" in fields:
+        if "production_top3_touches" in fields:
+            assert o["numerator"] == int(row["production_top3_touches"])
+            assert o["denominator"] == int(row["production_all_touches"])
+        elif "production_top10_touches" in fields:
             assert o["numerator"] == int(row["production_top10_touches"])
             assert o["denominator"] == int(row["production_all_touches"])
         if "bug_strict_numerator" in fields:
