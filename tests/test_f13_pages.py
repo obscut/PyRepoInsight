@@ -270,6 +270,46 @@ def test_compare_incompatible_shows_reason(real_gw):
     assert "指标并排表" not in html
 
 
+def test_compare_duplicate_snapshot_rejected(real_gw):
+    """重复勾选同一快照：网关拒绝，结果区/指标表/趋势图/对照表均不残留。"""
+    alpha = _sid("fixture/alpha")
+    beta = _sid("fixture/beta")
+    resp = Client().get(
+        f"/app/compare/?snapshot={alpha}&snapshot={alpha}&snapshot={beta}"
+    )
+    assert resp.status_code == 400
+    html = resp.content.decode()
+    assert "INVALID_PARAM" in html
+    assert "参与比较的快照不得重复" in html
+    assert "指标并排表" not in html
+    assert "快照对照" not in html
+    # 趋势图挂载节点与月度序列脚本仅在结果区渲染；内联脚本里的 getElementById 引用不代表节点存在
+    assert '<div id="chart-compare-trend">' not in html
+    assert '<script id="data-compare-months"' not in html
+
+
+def test_compare_single_and_empty_show_hint(real_gw):
+    """单选 / 空选：进入空态提示块，不渲染陈旧结果表与趋势图。"""
+    alpha = _sid("fixture/alpha")
+    client = Client()
+
+    single = client.get(f"/app/compare/?snapshot={alpha}")
+    assert single.status_code == 200
+    single_html = single.content.decode()
+    assert "尚未选择快照" in single_html
+    assert "指标并排表" not in single_html
+    assert '<div id="chart-compare-trend">' not in single_html
+    assert '<script id="data-compare-months"' not in single_html
+
+    empty = client.get("/app/compare/")
+    assert empty.status_code == 200
+    empty_html = empty.content.decode()
+    assert "尚未选择快照" in empty_html
+    assert "指标并排表" not in empty_html
+    assert '<div id="chart-compare-trend">' not in empty_html
+    assert '<script id="data-compare-months"' not in empty_html
+
+
 # ----------------------------------------------------------------------
 # 离线静态化 / Diff 响应式
 # ----------------------------------------------------------------------

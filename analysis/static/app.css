@@ -148,7 +148,8 @@ input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color:
 
 /* 键盘可达：所有可聚焦控件给出可见焦点环（鼠标点击不触发 :focus-visible）。 */
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
-textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible,
+div:focus-visible, section:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 6px;
@@ -236,7 +237,7 @@ svg.chart { width: 100%; height: auto; display: block; }
 
 .case-file { border: 1px solid var(--line); border-radius: var(--radius); margin: 12px 0; background: var(--card); }
 .case-file > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
-.case-file > summary:focus-visible { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+.case-file > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
 .file-path { word-break: break-all; min-width: 0; flex: 1; }
 .file-churn { margin-left: auto; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .file-delta { margin: 8px 14px 0; }
