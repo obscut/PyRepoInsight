@@ -1,6 +1,6 @@
 # PyRepoInsight
 
-Python 开源项目演化与缺陷修复分析系统 · Django + SQLite · V3.0 工程交付版
+Python 开源项目演化与缺陷修复分析系统 · Django + SQLite · V3.1 候选版（`v3.1.0-rc.1`）
 
 PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提交 / 代码差异与本地 Git 历史，
 形成**可追溯、可冻结、可导出、可独立复算**的分析快照：从缺陷关联（Issue ↔ PR ↔ 落地提交）、
@@ -8,7 +8,9 @@ PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提
 
 > 当前离线样例为**脱敏合成夹具（FIXTURE）**，不代表真实仓库统计结论；真实采集需要自备 GitHub Token 并联网。
 >
-> 当前发布版本：**`v3.0.0-rc.2`**。源码包、`SHA256SUMS` 与对外脱敏验收记录（`release-checks.sanitized.json`）位于 `dist/v3.0.0-rc.2/`。
+> 当前候选版本：**`v3.1.0-rc.1`**（上一正式版 `v3.0.0`）。源码包、`SHA256SUMS` 与对外脱敏验收记录（`release-checks.sanitized.json`）位于 `dist/v3.1.0-rc.1/`。
+>
+> V3.1 在 V3.0（F01–F09）基础上新增 F10–F14：双仓历史比较研究脚本、可选教学实验与动态分析、静态案例（Issue→PR→提交→文件→函数与受限 Diff）、页面优化与案例查询、工程集成；不改动 F01–F08 的既有统计口径。
 
 ## 项目功能
 
@@ -19,9 +21,12 @@ PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提
 | 代码变更（F04） | AST 变更匹配（函数新增/修改/未变）、文件分层、复杂度/维护性指数（radon） |
 | 研究数据集（F05） | PR / 文件 / 函数三种单位样本、RQ1–RQ3 指标、分组统计与资格等级（`main_statistics_allowed` 不放宽） |
 | 历史分析（F06） | 第一父链历史版本、每百次落地严格标签 Bug 提交数、热点文件、多仓并排比较 |
-| Web 操作台（F07） | `/app/` 八个入口：总览、缺陷关联、代码分析、统计分析、数据导出、仓库管理、任务、仓库对比 |
+| Web 操作台（F07/F13） | `/app/` 八个入口：总览、缺陷关联、代码分析、统计分析、数据导出、仓库管理、任务、仓库对比；V3.1 增补总览元信息头、比较页同尺度趋势图（原始/归一化切换、缺失断线不补零）、只读案例查询 `/app/snapshots/<uuid>/cases/`（详情含桌面双栏/窄屏统一受限 Diff，全部转义） |
 | 任务编排（F08） | 本地 SQLite 任务队列（`pipeline_worker`，租约/心跳/恢复）、11 阶段 `ANALYZE`、`EXPORT` / `HISTORY`、交付包 `verify_bundle --recompute` |
-| 工程发布（F09） | 演示配置隔离、一键安装/启动/停止、发布白名单审计、确定性打包、独立解包验收 R01–R10 |
+| 工程发布（F09/F14） | 演示配置隔离、一键安装/启动/停止、发布白名单审计、确定性打包、独立解包验收 R01–R10 |
+| 双仓比较研究（F10） | 离线脚本 `scripts/compare_study.py`：读取 ≥2 仓 F06 历史产物，输出月度趋势、每提交文本 churn、生产热点集中度（前 10 生产路径触达 ÷ 全部生产触达）、严格 Bug 覆盖率（与关键词回退分列）；窗口/协议/完整性不一致直接拒绝 |
+| 教学实验与动态分析（F11，可选） | 默认关闭、仅本地 CLI、独立依赖 `requirements-lab.txt`：`tools/experiments/runner.py`（3 条自有性质 × 3 种子 × 300 例/60 秒预算，最小反例与重放）、`trace_summary.py`（分支覆盖 + 限定函数追踪，零分母记 null）、`upstream_check.py`（离线纯数学校验） |
+| 静态案例（F12） | `manage.py case_export`：从本地只读 Git 对象与 F04/F03 产物导出 `F12-cases-1` 案例（最大嵌套深度、控制结构变化、函数配对歧义不任选、缺失标 null 不补零、受限 Diff ≤400 行），可发布为快照 `cases` 可选区块（迁移 0012） |
 
 五个离线样例：`normal`（正常流程）、`normal-peer`（双仓比较）、`empty`（空数据）、`partial`（不完整数据）、`gamma`（历史版本与不兼容场景）。
 
@@ -43,7 +48,7 @@ PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提
 - **Web**：Django 5.2（ORM、模板、管理命令、`runserver` 本机单用户）
 - **存储**：SQLite（单文件；演示库 `var/demo/qwerty.sqlite3`，开发库 `qwerty.sqlite3`）
 - **分析**：Git 命令行（历史/锚点）、`radon`（圈复杂度与维护性指数）、标准库 `ast` / `zipfile` / `hashlib`
-- **测试**：pytest 9 + pytest-django（727 项用例：离线 722 通过、2 跳过、3 个 live 默认排除；`-m live` 显式联网）
+- **测试**：pytest 9 + pytest-django（842 项用例：离线 837 通过、2 跳过、3 个 live 默认排除；`-m live` 显式联网）
 - **前端**：Django 模板 + 本地 `app.css` / `app.js`（无第三方前端库、无 CDN、断网可用）
 - **脚本**：PowerShell（安装/启停）+ Python（审计/打包/验收）
 - 精度版本与许可证见 [requirements.txt](requirements.txt) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
@@ -85,7 +90,7 @@ GitHub API ──► core/collector.py ──► 原始响应回放（raw_payloa
 ```
 
 脚本依次完成：环境检查 → 创建独立 `.venv` → 安装 `requirements.txt` → `pip check` →
-Django check → 迁移演示库到 0011 → 登记五套离线样例 → 验证。可重复执行（第二次会复用已有环境与样例）。
+Django check → 迁移演示库到 0012 → 登记五套离线样例 → 验证。可重复执行（第二次会复用已有环境与样例）。
 
 > 若提示“禁止运行脚本”，改用 `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1`（仅本次生效）。
 > 首次安装依赖需要联网；安装完成后可断网使用。
@@ -111,6 +116,7 @@ Django check → 迁移演示库到 0011 → 登记五套离线样例 → 验证
 无需 Token、无需外网即可完成：
 
 1. 浏览五套夹具（`fixture/alpha`、`fixture/beta`、`fixture/gamma`、`fixture/empty`、`fixture/partial`）的总览、缺陷关联、代码分析、统计分析、导出页；
+   `fixture/alpha` 的快照额外带 `cases` 区块，可进入 `/app/snapshots/<uuid>/cases/` 查看 9 个合成案例（758/721/1032/814/792 与 901–904 状态样例），其余夹具无该区块时页面显示原因；
 2. 多仓并排比较（`alpha + beta` 可比；`gamma` 等不兼容组合返回 409 与原因）；
 3. 在 `/app/jobs/` 提交 `EXPORT` → 后台 worker 生成交付包 → `/exports/` 下载 `report_bundle_v1.zip`；
 4. 离线复算交付包：
@@ -122,6 +128,30 @@ Django check → 迁移演示库到 0011 → 登记五套离线样例 → 验证
 
 不用脚本的等价手工命令（`migrate` → `register_snapshot --fixture …` → `pipeline_worker` → `runserver`）见
 [docs/F09-quickstart.md §6](docs/F09-quickstart.md#6-不用脚本的手工命令等价步骤)。
+
+## 可选：教学实验、动态分析与离线研究脚本（F10–F12）
+
+这些能力**默认关闭、纯离线、仅本地 CLI**，不被 Web/应用导入，不接收上传代码，不自动运行采集仓库；结果写入 `var/extensions/<id>/`，不覆盖 `var/` 既有运行与快照。
+
+```powershell
+$p = ".\.venv\Scripts\python.exe"
+
+# F11：先装实验独立依赖（hypothesis / coverage，不写入 requirements.txt）
+& $p -m pip install -r requirements-lab.txt
+& $p -m tools.experiments.runner          # B1 自有教学实验 → var/extensions/F11-lab/
+& $p -m tools.experiments.trace_summary   # B3 动态对照（分支覆盖 + 限定函数追踪）→ var/extensions/F11-dynamic/
+& $p -m tools.experiments.upstream_check  # B2 离线纯数学校验（可选）→ var/extensions/F11-upstream/
+# 未安装实验依赖时：CLI 退出码 2 并提示安装命令；pytest 对应用例自动跳过
+
+# F10：双仓历史比较（输入为 F06 历史产物；窗口/协议/完整性不一致会拒绝）
+& $p scripts\compare_study.py --repo owner-a/repo-a=var/snapshots/<id-a>/history/v1 --repo owner-b/repo-b=var/snapshots/<id-b>/history/v1 --output var/extensions/F10-study/ --experiment-id F10-study
+
+# F12：静态案例导出（只读本地 Git 对象；输出 F12-cases-1 JSON；可选 --publish-snapshot <uuid> 发布为快照 cases 区块）
+& $p manage.py case_export --repo-dir var/trace_repos/httpx --changes-dir var/f04/run7_f041_f0314 --trace-dir var/trace/run7_f0314 --cases 758,721,1032,793,814 --output var/extensions/F12-cases/
+```
+
+- 实验与案例结果均不作为真实仓库结论：夹具统一标记 `FIXTURE`，合成 Diff 标记 `synthetic`；
+- 详情与限制见开发阶段文档（本机 `docs/F10-study.md`、`docs/F11-experiments.md`、`docs/F12-cases.md`、`docs/F13-pages.md`、`docs/F14-acceptance.md`，不随源码包分发）。
 
 ## 真实 GitHub 数据采集
 
@@ -158,24 +188,24 @@ $env:DJANGO_SETTINGS_MODULE = "config.settings"
 # 可选：追加 --live（需环境变量 GITHUB_TOKEN）在隔离库执行 L01 真实联网全链路
 ```
 
-- 基线（F08.4）：**643 通过、3 个 live 用例默认排除（`-m live` 显式运行）、1 个预期警告**；F09 新增测试后通过数继续增加；
-- 测试默认离线：不访问 GitHub，不依赖 `qwerty.sqlite3`；`pytest.ini` 已配置 `-m "not live"`；
+- 当前基线（v3.1.0-rc.1）：**842 项用例：离线 837 通过、2 跳过、3 个 live 用例默认排除（`-m live` 显式运行）、1 个既有警告**；
+- 测试默认离线：不访问 GitHub，不依赖 `qwerty.sqlite3`；`pytest.ini` 已配置 `-m "not live"`；F11 的 13 项实验测试在缺少 `requirements-lab.txt` 依赖时自动跳过；
 - CI（`.github/workflows/test.yml`）：Ubuntu 上跑跨平台检查、发布审计/打包与全量 pytest；Windows 上验证 PowerShell 5.1 脚本语法、确定性打包与独立解包验收（R01–R06、R09，包名取自构建记录，不硬编码版本号）。
 
 ## 工程目录
 
 ```text
 PyRepoInsight/
-├── analysis/              # Django 应用：模型与迁移（0001–0011）、services、web 视图、模板、静态资源、管理命令
+├── analysis/              # Django 应用：模型与迁移（0001–0012）、services、web 视图、模板、静态资源、管理命令（含 case_export）
 ├── config/                # settings.py（独立配置）、demo_settings.py（演示配置，var/demo 隔离）、urls.py
-├── core/                  # 采集、证据、追踪、变更、研究数据集、历史、交付包等分析核心
-├── tests/                 # pytest 用例（F02–F09）+ tests/fixtures/v3 五套离线夹具
-├── scripts/               # setup/start/stop.ps1、audit_release.py、build_release.py、smoke_release.py 等
-├── tools/                 # 发布辅助工具：sanitize_release_checks.py（生成对外脱敏验收记录，不进入源码包）
+├── core/                  # 采集、证据、追踪、变更、研究数据集、历史、交付包、静态案例（case_metrics / case_export）等分析核心
+├── tests/                 # pytest 用例（F02–F14）+ tests/fixtures/v3 五套离线夹具（normal 含 cases 区块）
+├── scripts/               # setup/start/stop.ps1、compare_study.py、audit_release.py、build_release.py、smoke_release.py 等
+├── tools/                 # experiments/（F11 教学实验与动态分析，独立可选依赖，随包分发）；sanitize_release_checks.py（不进入源码包）
 ├── docs/                  # 使用/运维手册与页面截图（screenshots/f07）
 ├── .github/workflows/     # CI
 ├── manage.py / demo.py    # Django 入口 / 旧版离线合成演示数据生成
-├── requirements.txt / pytest.ini
+├── requirements.txt / requirements-lab.txt（实验独立依赖）/ pytest.ini
 ├── README.md / CHANGELOG.md / LICENSE / THIRD_PARTY_NOTICES.md
 └── dist/<version>/        # 构建产物（不入库）：源码 ZIP、SHA256SUMS、release-checks.json 与 release-checks.sanitized.json
 ```
@@ -189,6 +219,8 @@ PyRepoInsight/
 - 发布包由 `scripts/audit_release.py` 白名单生成：只纳入源码、迁移、模板、静态资源、测试、夹具、文档与截图；
   发现疑似凭据或开发机绝对路径即拒绝打包（只报告文件/类别/行号，不打印命中值）；
 - 演示样例始终标记 `FIXTURE`，禁止把夹具数值当作真实仓库结论；
+- 教学实验与动态分析（F11）默认关闭：不被应用/Web 导入、不接收上传代码、子进程剔除令牌、仅写 `var/extensions/`；未安装实验依赖时 CLI 退出码 2、测试自动跳过；
+- 案例导出（F12）只读本地 Git 对象（无 checkout、禁外部 diff/textconv、仓库身份与锚点校验），失败或缺对象一律标 `null`/原因码，不补零；受限 Diff 片段公开前请核对仓库许可；
 - 只支持本机单用户使用，Web 只监听 `127.0.0.1`；不适合公开部署；
 - 研究资格 `main_statistics_allowed` 按 F05 规则原样展示与导出，不因演示或发布而放宽。
 

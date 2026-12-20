@@ -60,7 +60,8 @@ def test_case_758_decode_cc_and_loc(real_gw):
     resp = Client().get(f"/app/snapshots/{sid}/cases/758/")
     assert resp.status_code == 200
     html = resp.content.decode()
-    assert "alpha.core.DeflateDecoder.decode" in html
+    # 包含匹配：夹具为全限定名，真实导出以 `.DeflateDecoder.decode` 结尾
+    assert "DeflateDecoder.decode" in html
     # 配对前后 CC 2→3、ΔLOC +5（来自案例区块，页面不重算）
     assert "ΔCC 1" in html
     assert "ΔLOC 5" in html
@@ -77,6 +78,55 @@ def test_case_814_missing_cc_not_zero(real_gw):
     # 旧侧 LOC 86 仍展示；块 CC 为空显示“—（不可估）”，不得补 0
     assert "86" in html
     assert "不可估" in html
+
+
+def test_case_1032_non_python_loc_kept(real_gw):
+    sid = _sid("fixture/alpha")
+    resp = Client().get(f"/app/snapshots/{sid}/cases/1032/")
+    assert resp.status_code == 200
+    html = resp.content.decode()
+    # 非 Python 文件保留 LOC/SLOC；块 CC 与嵌套不可估，显示“—（不可估）”，不得补 0
+    assert "40" in html and "50" in html
+    assert "36" in html and "46" in html
+    assert "不可估" in html
+    assert "NOT_PYTHON" in html
+
+
+def test_case_pairs_list_rendered(real_gw):
+    inner = gateway.get_gateway()
+    case = {
+        "case_id": "p1", "label": "fixture", "title": "多函数文件",
+        "issue_number": None, "pr_number": None,
+        "shas": {"base": None, "head": None}, "evidence": {},
+        "files": [{
+            "status": "M", "category": "PRODUCTION",
+            "old_path": "pkg/mod.py", "new_path": "pkg/mod.py",
+            "churn": {"added": 3, "deleted": 1},
+            "before": {"loc": 12, "sloc": 10, "max_block_cc": 3, "max_nesting": 1},
+            "after": {"loc": 15, "sloc": 13, "max_block_cc": 4, "max_nesting": 2},
+            "delta": None, "pair": None, "missing": [], "diff": None,
+            "pairs": [
+                {"status": "matched", "qualified_name": "pkg.mod.func_a",
+                 "before": {"cc": 2, "loc": 6, "sloc": 5, "max_nesting": 1},
+                 "after": {"cc": 3, "loc": 8, "sloc": 7, "max_nesting": 2},
+                 "reason": ""},
+                {"status": "matched", "qualified_name": "pkg.mod.func_b",
+                 "before": {"cc": 1, "loc": 4, "sloc": 3, "max_nesting": 0},
+                 "after": {"cc": 1, "loc": 5, "sloc": 4, "max_nesting": 0},
+                 "reason": ""},
+            ],
+        }],
+        "summary": {"files_total": 1, "production_files": 1, "production_churn": None,
+                    "functions_changed": 2, "missing_count": 0, "missing": []},
+    }
+    gateway.set_gateway(_StubGateway(inner, case))
+    sid = _sid("fixture/alpha")
+    resp = Client().get(f"/app/snapshots/{sid}/cases/p1/")
+    assert resp.status_code == 200
+    html = resp.content.decode()
+    assert "全部配对（2）" in html
+    assert "pkg.mod.func_a" in html
+    assert "pkg.mod.func_b" in html
 
 
 @pytest.mark.parametrize("cid,label,reason", [

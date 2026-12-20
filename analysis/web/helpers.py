@@ -239,6 +239,8 @@ def _file_view(file: dict) -> dict:
     out["status_label"] = case_status_label(file.get("status"))
     out["category_label"] = case_category_label(file.get("category"))
     out["pair"] = _pair_view(file.get("pair"))
+    # 多函数文件：主配对之外的可选配对列表（元素结构与主配对相同）
+    out["pairs"] = [_pair_view(p) for p in (file.get("pairs") or [])]
     out["missing_labels"] = [missing_label(code)
                              for code in (file.get("missing") or [])]
     out["diff"] = file.get("diff")

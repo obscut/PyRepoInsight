@@ -132,6 +132,21 @@
     {% endif %}
     {% endwith %}
 
+    {% if file.pairs and not file.pair %}
+    <div class="pair-box">
+      <div class="pair-head"><span class="badge">全部配对（{{ file.pairs|length }}）</span></div>
+      {% for pair in file.pairs %}
+      <div class="pair-row">
+        <span class="badge">{{ pair.status_label }}</span>
+        <code>{{ pair.qualified_name|default:"—" }}</code>
+        <span class="form-hint">行号 旧 {{ pair.start_line_before|default:"—" }}–{{ pair.end_line_before|default:"—" }} · 新 {{ pair.start_line_after|default:"—" }}–{{ pair.end_line_after|default:"—" }}</span>
+        <span class="form-hint">CC {{ pair.before.cc|default:"—" }}→{{ pair.after.cc|default:"—" }} · LOC {{ pair.before.loc|default:"—" }}→{{ pair.after.loc|default:"—" }}</span>
+        {% if pair.reason %}<span class="form-error">{{ pair.reason }}</span>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
     {% if file.missing_labels %}
     <ul class="warnings">
       {% for reason in file.missing_labels %}<li>{{ reason }}</li>{% endfor %}

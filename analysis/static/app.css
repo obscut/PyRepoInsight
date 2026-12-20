@@ -231,6 +231,8 @@ svg.chart { width: 100%; height: auto; display: block; }
 .file-delta { margin: 8px 14px 0; }
 .pair-box { margin: 10px 14px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px; }
 .pair-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+.pair-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 6px 0; }
+.pair-row + .pair-row { border-top: 1px dotted var(--line); }
 
 /* ---------- Diff ---------- */
 .diff-box { margin: 10px 14px 14px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
