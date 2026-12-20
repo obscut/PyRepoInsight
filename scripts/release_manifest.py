@@ -17,10 +17,10 @@ from pathlib import Path
 
 RELEASE_SCHEMA = "release-manifest-1"
 MANIFEST_NAME = "RELEASE-MANIFEST.json"
-DEFAULT_VERSION = "v3.1.0-rc.2"
+DEFAULT_VERSION = "v3.1.0-rc.3"
 FIXED_ZIP_TIME = (2026, 1, 1, 0, 0, 0)  # 可复现打包：固定 ZIP 条目时间
 
-# 发布包内顶层目录名：PyRepoInsight-v3.1.0-rc.2/
+# 发布包内顶层目录名：PyRepoInsight-v3.1.0-rc.3/
 def package_prefix(version: str) -> str:
     return f"PyRepoInsight-{version}"
 

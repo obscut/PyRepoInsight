@@ -3,6 +3,29 @@
 本文件记录 PyRepoInsight 自 V3.0 起的版本级变更。F01–F08 的逐次整改细节与验收数值保留在
 本机开发阶段文档中（不随仓库分发），此处只做版本摘要。
 
+## [v3.1.0-rc.3] — 2026-12-20 — 独立审查整改（FIX-01～FIX-08）
+
+定位：在 `v3.1.0-rc.2`（`87606d7`）基础上，仅完成《V3.1 RC.2 独立审查》要求的 FIX-01～FIX-08：修复三个真实数据复现的 P0（真实 ChangeRun 来源、固定 2020 上半年窗口、多 Issue 关联覆盖），补齐真实闭环与浏览器剩余交互、实验中心独立安装体验、集中度解释，统一版本并产出 `v3.1.0-rc.3`。不扩仓/不扩窗/不新增大型模块或依赖；不改 F03–F05 计算口径；不写课程报告/PPT；不修改原始 `qwerty.sqlite3`；历史产物只读；发布守卫不降级；未 push、未合并 main、未发布远端。
+
+### 修复（FIX-01～FIX-04，P0）
+
+- **FIX-01 真实 ChangeRun 来源（BUG-01）**：`core/change_report.py` 摘要 schema 升至 `F04-summary-3`，新增输出 `change_run`、`window_start`、`window_end`（取自 `trace_run.collection_run`）；`core/trace_report.py` 摘要新增窗口字段；`analysis/management/commands/case_export.py` 新增 `resolve_change_run()`：旧版摘要缺字段时按 `trace_run` + `collection_run` + `repository` + `input_digest` + `state=SUCCESS`（+`rule_version`）唯一匹配 `ChangeAnalysisRun`（`db_unique_match`），0 条或多条 `UNRESOLVED` 并由既有 `RUN_MISSING` 拒绝，不复制目标快照编号；快照校验新增 `CHANGE_RUN_MISMATCH`；`experiment.json.source_resolution.change_run` 留痕。
+- **FIX-02 窗口真实来源（BUG-02）**：`core/case_export.py` 移除固定 `2020-01-01..2020-07-01` 回退；新增 `WINDOW_MISSING`、`WINDOW_INVALID`、`WINDOW_CONFLICT` 与窗口结构校验；CLI 新增 `resolve_window()`（F04 摘要 → F03 摘要 → 旧产物由绑定 TraceRun/CollectionRun 唯一解析并校验 `SOURCE_COLLECTION_RUN_MISMATCH`/`SOURCE_REPOSITORY_MISMATCH`）；发布守卫新增 `WINDOW_MISMATCH`；`experiment.json.source_resolution.window` 留痕。
+- **FIX-03 多 Issue 关联（BUG-03）**：F12 `load_inputs()` 修复空格/分隔符多 Issue 解析；按 `(repository, issue, pr)` 结合 changesets 选择边，仅保留未撤销 A 级且分类为 `BUG_FIX`/`FEATURE` 的有效边（共享纯函数 `is_research_edge`/`parse_revoked`），同一 PR 多条有效 A 级 Issue 全部保留（按 issue 升序，主 Issue 取最小），B/C 级不覆盖 A 级、撤销 A 级不拿弱证据冒充；输出 `evidence.issue_numbers` 与 `evidence.issue_links`，排序与 CSV 行序无关。新增 F03/F04 同源校验（`TRACE_SOURCE_MISSING`、`SOURCE_REPOSITORY_MISMATCH`、`SOURCE_TRACE_RUN_MISMATCH`、`SOURCE_COLLECTION_RUN_MISMATCH`、`SOURCE_ANCHOR_MISMATCH`、`SOURCE_META_INCOMPLETE`、`WINDOW_CONFLICT`）。
+- **FIX-04 真实闭环**：`tests/test_f12_rc3_fixes.py` 18 项覆盖多窗口/缺窗/冲突/不匹配/跨仓/旧摘要解析/多 Issue/行序无关，以及 F04→F12→快照发布→Gateway `list_cases/get_case` 真实闭环；真实冻结 run7 产物导出 15 个 case（window 取自 collection_run，change_run=6 `db_unique_match`，PR 826/963/721 关联回归正确）。
+
+### 增强与解释（FIX-05～FIX-08）
+
+- **FIX-05 浏览器交互验收**：真实 Chrome（headless=new）+ CDP 真实 Tab 按键，9 页面 × 5 分辨率 = 45 组合 + 比较页交互路径；45 组合 `tabOrder == focusables`，615 个焦点停靠点全部 2px 主题绿色焦点环，0 JS 异常；比较页重复/取消/重选/全空/409 与仓库切换旧数据清理 PASS；修复窄屏可滚动 `DIV` 与案例折叠 `summary` 焦点环一致性（`app.css`），新增 2 项回归测试。
+- **FIX-06 实验中心独立安装体验**：配置目录为空时回退随包内置教学示例（`analysis/fixtures/experiments/demo-roundtrip/`，标注 FIXTURE），配置目录有正式产物时优先；空态给出放置路径/固定文件名、`python manage.py experiments_setup`（含 `--source`）、`PYREPO_EXPERIMENT_DIR` 指引；新增 `experiments_setup` 管理命令与 8 项测试；页面保持只读、无外链、无新依赖。
+- **FIX-07 集中度指标解释**：`scripts/compare_study.py` 新增 Top3 份额与 4 个补充列、Top3 观察、Top10 饱和提示（路径数 ≤10 时 Top10 恒为 1.0，不可跨仓比较）与小样本备注；httpx Top3 0.2018（44/218）、Top10 0.5183（113/218）；requests Top3 0.6923（9/13）、Top10 1.0000（13/13，触达 13<20 仅描述不排名）；既有列/口径/JSON 键不变。
+- **FIX-08 版本与发布**：版本统一为 `v3.1.0-rc.3`（README、`DEFAULT_VERSION`、脚本 docstring、快速手册、测试断言）；主目录 `docs/` 增补 RC.3 契约/页面/实验/集中度/验收说明；构建 `dist/v3.1.0-rc.3/` 并完成独立克隆与解包验收。
+
+### 验证与限制
+
+- 集成后全量离线：`pytest tests -q` → **926 passed, 2 skipped, 3 deselected, 1 warning**（543.92s；总 931 项）；`manage.py check` 0 问题；`makemigrations --check --dry-run` 无变化；全量日志 `var/extensions/rc3-fix08/logs/pytest_full.log`；RC.3 验收记录见 `docs/F14-acceptance-rc3.md`（本机开发文档）。
+- 限制：L01 默认 NOT_RUN（未加 `--live`）；G11 GitHub Actions 因未授权推送仍 NOT_RUN；requests 严格 Bug 落地密度仍 NOT_RUN（`STRICT_SOURCE_UNAVAILABLE`）；未推送远端、未合并 main、未创建远端发布。
+- 工作包证据：`var/extensions/{rc3-fix01,rc3-fix05,rc3-fix06,rc3-fix07,rc3-fix08}/`。
 ## [v3.1.0-rc.2] — 2026-12-20 — RC.2 稳定化与优秀作业增强（P0 整改 + G1/A2/B2/C2/C3/D2/D3/E2）
 
 定位：在 `v3.0.0` 正式基线（`a1f9b9b`，main）之上合并 `v3.1.0-rc.1`（`6d22a22`）成果，修复联合审查认定的 P0-01/P0-02/P0-03，完成 psf/requests 真实采集比较、属性/动态实验增强、Halstead/MI、真实浏览器五分辨率走查与只读实验中心页面。不改动 F01–F08 统计口径；未推送远端、未合并 main、未创建远端发布。
