@@ -369,6 +369,13 @@ def test_zero_denominator_outputs_blank(tmp_path):
     assert empty["bug_strict_reason"] == "ZERO_DENOMINATOR"
     assert empty["bug_strict_value"] == ""
     assert empty["bug_keyword_available"] == "no"
+    empty_obs = [o for o in json.loads(
+        (out / "observations.json").read_text(encoding="utf-8")
+    )["observations"] if o["evidence"]["repo"] == "tmp/empty"]
+    assert empty_obs
+    for o in empty_obs:
+        if "落地密度" in o["statement"]:
+            assert "覆盖率" not in o["statement"]
 
 
 def test_strict_and_keyword_not_merged(tmp_path):
@@ -383,10 +390,12 @@ def test_strict_and_keyword_not_merged(tmp_path):
         assert row["bug_strict_value"] != row["bug_keyword_value"]
     obs = json.loads((out / "observations.json").read_text(encoding="utf-8"))
     strict_obs = [o for o in obs["observations"]
-                  if "严格标签 Bug 覆盖率" in o["statement"]]
+                  if "严格 Bug 落地密度" in o["statement"]]
     assert strict_obs
     for o in strict_obs:
         assert o["numerator"] is not None
+        # 口径纠正：落地密度指标不得再误用“覆盖率”措辞
+        assert "覆盖率" not in o["statement"]
 
 
 def test_rerun_byte_identical(tmp_path):
