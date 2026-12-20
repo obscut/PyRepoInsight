@@ -7,7 +7,7 @@ touches.csv / months.csv / hotspots.csv），可选 F05 研究摘要 summary.jso
 - experiment.json    实验元数据：窗口、锚点、协议与摘要、标签字典、样本单位与
                       排除规则、输入文件 SHA-256、依赖版本、运行命令、状态、摘要、限制；
 - comparison.csv     每仓一行：F06 历史指标、每提交文本 churn、生产热点集中度、
-                      严格 Bug 覆盖率与关键词回退诊断（严格与关键词口径分列）；
+                      严格 Bug 落地密度（每百次第一父落地提交）与关键词回退诊断（严格与关键词口径分列）；
 - months.csv         每仓 × 窗口内自然月：提交数、触达数、文本 churn；
 - hotspots.csv       每仓生产/全路径触达排行，标注是否进入生产前十分子；
 - observations.json  ≥3 条由计算结果生成并可与 CSV 对账的描述性观察。
@@ -21,7 +21,7 @@ INCOMPATIBLE_PROTOCOL / DUPLICATE_REPOSITORY / MIXED_SOURCE / ILLEGAL_COUNT。
 - 每提交文本 churn = 窗口文本 churn / 窗口第一父去重提交数；分母为 0 输出空；
 - 生产热点集中度 = 前十个生产路径触达次数之和 / 全部生产路径触达次数；路径不足
   十个标注实际路径数；分母为 0 输出空；
-- 严格 Bug 覆盖率复用 F06 bugs_per_100_landings 的分子/分母/值；关键词回退仅进
+- 严格 Bug 落地密度（每百次第一父落地提交）复用 F06 bugs_per_100_landings 的分子/分母/值；关键词回退仅进
   诊断块，绝不与主指标合并；
 - 跨仓只并排列示，不做函数合并推断，不凭活跃度推断项目质量，不排名。
 
@@ -298,7 +298,7 @@ def _load_repo(label: str, history_dir: Path, summary: dict) -> dict:
         for r in top10)
     concentration = round(top10_touches / all_touches, 4) if all_touches else ""
 
-    # ---- 严格 Bug 覆盖率（复用 F06 分子/分母/值）----
+    # ---- 严格 Bug 落地密度（复用 F06 分子/分母/值）----
     metrics = history.get("metrics") or {}
     bug_block = metrics.get("bugs_per_100_landings") or {}
     diag_block = metrics.get(KEYWORD_DIAGNOSTIC_KEY)
@@ -455,12 +455,13 @@ def _build_observations(rows: list[dict]) -> list[dict]:
         strict_avail = row["bug_strict_available"] == "yes"
         if strict_avail:
             statement = (
-                f"仓库 {repo} 严格标签 Bug 覆盖率 {row['bug_strict_value']} "
+                f"仓库 {repo} 严格 Bug 落地密度（每百次第一父落地提交）"
+                f"{row['bug_strict_value']} "
                 f"（分子 {row['bug_strict_numerator']} / 分母 "
                 f"{row['bug_strict_denominator']}，窗口第一父提交口径）。")
         else:
             statement = (
-                f"仓库 {repo} 严格标签 Bug 覆盖率不可用，原因 "
+                f"仓库 {repo} 严格 Bug 落地密度不可用，原因 "
                 f"{row['bug_strict_reason']}；未记为 0。")
         observations.append({
             "id": next_id(),
