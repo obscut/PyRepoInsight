@@ -53,7 +53,7 @@
   </div>
   {% if s.missing %}
   <ul class="warnings">
-    {% for code in s.missing %}<li>{{ code }}（{{ code|default:"—" }}）</li>{% endfor %}
+    {% for item in case.summary_missing %}<li>{{ item.label }} <span class="code">{{ item.code }}</span></li>{% endfor %}
   </ul>
   {% endif %}
   {% endwith %}
@@ -68,7 +68,7 @@
       <span class="badge status-{{ file.status }}">{{ file.status_label }}</span>
       <span class="badge muted">{{ file.category_label }}</span>
       <code class="file-path">{{ file.old_path|default:"—" }}{% if file.new_path and file.new_path != file.old_path %} → {{ file.new_path }}{% endif %}</code>
-      <span class="file-churn">+{{ file.churn.added|default:"—" }} / −{{ file.churn.deleted|default:"—" }}</span>
+      <span class="file-churn">+{% if file.churn.added is not None %}{{ file.churn.added }}{% else %}—{% endif %} / −{% if file.churn.deleted is not None %}{{ file.churn.deleted }}{% else %}—{% endif %}</span>
     </summary>
 
     <div class="table-wrap">
