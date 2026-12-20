@@ -11,6 +11,7 @@ PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提
 > 当前候选版本：**`v3.1.0-rc.2`**（上一正式版 `v3.0.0`）。源码包、`SHA256SUMS` 与对外脱敏验收记录（`release-checks.sanitized.json`）位于 `dist/v3.1.0-rc.2/`。
 >
 > V3.1 在 V3.0（F01–F09）基础上新增 F10–F14：双仓历史比较研究脚本、可选教学实验与动态分析、静态案例（Issue→PR→提交→文件→函数与受限 Diff）、页面优化与案例查询、工程集成；不改动 F01–F08 的既有统计口径。
+> RC.2 增补：F12 锚点三值分离校验与发布快照一致性守卫；Halstead（Volume/Difficulty/Effort）与文件级 MI；只读实验中心 `/app/experiments/`；psf/requests 真实仓库统一窗口对比；真实浏览器五分辨率走查整改。
 ## 项目功能
 
 | 模块 | 能力 |
@@ -20,12 +21,12 @@ PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提
 | 代码变更（F04） | AST 变更匹配（函数新增/修改/未变）、文件分层、复杂度/维护性指数（radon） |
 | 研究数据集（F05） | PR / 文件 / 函数三种单位样本、RQ1–RQ3 指标、分组统计与资格等级（`main_statistics_allowed` 不放宽） |
 | 历史分析（F06） | 第一父链历史版本、每百次落地严格标签 Bug 提交数、热点文件、多仓并排比较 |
-| Web 操作台（F07/F13） | `/app/` 八个入口：总览、缺陷关联、代码分析、统计分析、数据导出、仓库管理、任务、仓库对比；V3.1 增补总览元信息头、比较页同尺度趋势图（原始/归一化切换、缺失断线不补零）、只读案例查询 `/app/snapshots/<uuid>/cases/`（详情含桌面双栏/窄屏统一受限 Diff，全部转义） |
+| Web 操作台（F07/F13） | `/app/` 八个入口：总览、缺陷关联、代码分析、统计分析、数据导出、仓库管理、任务、仓库对比；V3.1 增补总览元信息头、比较页同尺度趋势图（原始/归一化切换、缺失断线不补零）、只读案例查询 `/app/snapshots/<uuid>/cases/`（详情含桌面双栏/窄屏统一受限 Diff、Halstead 与文件级 MI 两行，全部转义）、只读实验中心 `/app/experiments/`（属性测试/动态分析/实验记录，读取 `PYREPO_EXPERIMENT_DIR`，不在线执行代码） |
 | 任务编排（F08） | 本地 SQLite 任务队列（`pipeline_worker`，租约/心跳/恢复）、11 阶段 `ANALYZE`、`EXPORT` / `HISTORY`、交付包 `verify_bundle --recompute` |
 | 工程发布（F09/F14） | 演示配置隔离、一键安装/启动/停止、发布白名单审计、确定性打包、独立解包验收 R01–R10 |
-| 双仓比较研究（F10） | 离线脚本 `scripts/compare_study.py`：读取 ≥2 仓 F06 历史产物，输出月度趋势、每提交文本 churn、生产热点集中度（前 10 生产路径触达 ÷ 全部生产触达）、严格 Bug 覆盖率（与关键词回退分列）；窗口/协议/完整性不一致直接拒绝 |
-| 教学实验与动态分析（F11，可选） | 默认关闭、仅本地 CLI、独立依赖 `requirements-lab.txt`：`tools/experiments/runner.py`（3 条自有性质 × 3 种子 × 300 例/60 秒预算，最小反例与重放）、`trace_summary.py`（分支覆盖 + 限定函数追踪，零分母记 null）、`upstream_check.py`（离线纯数学校验） |
-| 静态案例（F12） | `manage.py case_export`：从本地只读 Git 对象与 F04/F03 产物导出 `F12-cases-1` 案例（最大嵌套深度、控制结构变化、函数配对歧义不任选、缺失标 null 不补零、受限 Diff ≤400 行），可发布为快照 `cases` 可选区块（迁移 0012） |
+| 双仓比较研究（F10） | 离线脚本 `scripts/compare_study.py`：读取 ≥2 仓 F06 历史产物，输出月度趋势、每提交文本 churn、生产热点集中度（前 10 生产路径触达 ÷ 全部生产触达）、严格 Bug 落地密度（每百次第一父落地提交，与关键词回退分列；与“严格 Bug Issue 关联覆盖率”区分）；窗口/协议/完整性不一致直接拒绝；RC.2 完成 encode/httpx 与 psf/requests 统一窗口真实对比 |
+| 教学实验与动态分析（F11，可选） | 默认关闭、仅本地 CLI、独立依赖 `requirements-lab.txt`：`tools/experiments/runner.py`（3 条自有性质 × 3 种子 × 300 例/60 秒预算，最小反例与重放；RC.2 补属性依据与一键重放复核 `replay.py`）、`trace_summary.py`（分支覆盖 + 限定函数追踪 + 修复前后执行路径对照，零分母记 null）、`upstream_check.py`（离线纯数学校验 + 公开回归片段复现）、`joint_view.py`（静态×动态联合展示）；教学预设缺陷不计为真实 Bug |
+| 静态案例（F12） | `manage.py case_export`：从本地只读 Git 对象与 F04/F03 产物导出 `F12-cases-1` 案例（最大嵌套深度、控制结构变化、Halstead Volume/Difficulty/Effort、文件级 Maintainability Index、函数配对歧义不任选、缺失标 null 不补零、受限 Diff ≤400 行）；锚点三值分离校验（actual/expected/resolved）且缺仓库名不默认归属；发布快照前校验仓库/锚点/窗口/运行来源/origin/schema/状态，可发布为快照 `cases` 可选区块（迁移 0012） |
 
 五个离线样例：`normal`（正常流程）、`normal-peer`（双仓比较）、`empty`（空数据）、`partial`（不完整数据）、`gamma`（历史版本与不兼容场景）。
 
@@ -47,7 +48,7 @@ PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提
 - **Web**：Django 5.2（ORM、模板、管理命令、`runserver` 本机单用户）
 - **存储**：SQLite（单文件；演示库 `var/demo/qwerty.sqlite3`，开发库 `qwerty.sqlite3`）
 - **分析**：Git 命令行（历史/锚点）、`radon`（圈复杂度与维护性指数）、标准库 `ast` / `zipfile` / `hashlib`
-- **测试**：pytest 9 + pytest-django（842 项用例：离线 837 通过、2 跳过、3 个 live 默认排除；`-m live` 显式联网）
+- **测试**：pytest 9 + pytest-django（902 项用例：离线 897 通过、2 跳过、3 个 live 默认排除；`-m live` 显式联网）
 - **前端**：Django 模板 + 本地 `app.css` / `app.js`（无第三方前端库、无 CDN、断网可用）
 - **脚本**：PowerShell（安装/启停）+ Python（审计/打包/验收）
 - 精度版本与许可证见 [requirements.txt](requirements.txt) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
@@ -187,7 +188,7 @@ $env:DJANGO_SETTINGS_MODULE = "config.settings"
 # 可选：追加 --live（需环境变量 GITHUB_TOKEN）在隔离库执行 L01 真实联网全链路
 ```
 
-- 当前基线（v3.1.0-rc.2）：**842 项用例：离线 837 通过、2 跳过、3 个 live 用例默认排除（`-m live` 显式运行）、1 个既有警告**；
+- 当前基线（v3.1.0-rc.2）：**902 项用例：离线 897 通过、2 跳过、3 个 live 用例默认排除（`-m live` 显式运行）、1 个既有警告**；
 - 测试默认离线：不访问 GitHub，不依赖 `qwerty.sqlite3`；`pytest.ini` 已配置 `-m "not live"`；F11 的 13 项实验测试在缺少 `requirements-lab.txt` 依赖时自动跳过；
 - CI（`.github/workflows/test.yml`）：Ubuntu 上跑跨平台检查、发布审计/打包与全量 pytest；Windows 上验证 PowerShell 5.1 脚本语法、确定性打包与独立解包验收（R01–R06、R09，包名取自构建记录，不硬编码版本号）。
 

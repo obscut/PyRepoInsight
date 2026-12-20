@@ -3,6 +3,29 @@
 本文件记录 PyRepoInsight 自 V3.0 起的版本级变更。F01–F08 的逐次整改细节与验收数值保留在
 本机开发阶段文档中（不随仓库分发），此处只做版本摘要。
 
+## [v3.1.0-rc.2] — 2026-12-20 — RC.2 稳定化与优秀作业增强（P0 整改 + G1/A2/B2/C2/C3/D2/D3/E2）
+
+定位：在 `v3.0.0` 正式基线（`a1f9b9b`，main）之上合并 `v3.1.0-rc.1`（`6d22a22`）成果，修复联合审查认定的 P0-01/P0-02/P0-03，完成 psf/requests 真实采集比较、属性/动态实验增强、Halstead/MI、真实浏览器五分辨率走查与只读实验中心页面。不改动 F01–F08 统计口径；未推送远端、未合并 main、未创建远端发布。
+
+### 修复（P0）
+
+- **P0-01 F12 锚点校验**：`case_export` 分离并校验 `actual_anchor`（冻结 F04 产物 `git_anchor_sha`）/`expected_anchor`（`--expect-anchor`）/`resolved_anchor`（本地 Git 对象解析验证）；禁止期望值覆盖事实值；取消仓库元数据缺失时默认归属 `encode/httpx`；错误 expected（本地存在或不存在 SHA）、缺锚点、缺仓库名、事实锚点不可解析均拒绝并给出明确原因（`core/case_export.py` 新增 `AnchorValidationError`/`evaluate_anchor()`；`tests/test_f12_anchor.py` 10 例）。
+- **P0-02 案例发布跨快照污染**：`--publish-snapshot` 发布前校验 repository / git_anchor_sha / window 与目标快照一致，`collection_run`/`trace_run`/`change_run` 与冻结来源一致可追溯，禁止 FIXTURE 冒充真实数据（仅 origin=REAL 且快照 source=REAL），schema 受支持，快照状态符合既有发布规则，同一快照仅允许一个 `cases` 区块版本（`DUPLICATE_SECTION`）；显式发布失败以 `CommandError` 非零退出并在 `experiment.json.publish` 记原因（`validate_publish_target()`；`tests/test_f12_publish_guard.py` 15 例）。
+- **P0-03 V3.0 正式基线重新整合**：新建 `release/v3.1.0-rc.2`（隔离工作树 `var/worktrees/v32`），从 `main`（`a1f9b9b`，tag `v3.0.0`）合并 `release/v3.1.0-rc.1`（`6d22a22`），解决 `CHANGELOG.md`/`README.md`/`scripts/build_release.py`/`scripts/release_manifest.py` 冲突，保留 V3.0.0 正式历史与 rc.1 全部成果；`docs/F09-quickstart.md`、`scripts/smoke_release.py`、`tools/sanitize_release_checks.py` 与 `DEFAULT_VERSION`/README/测试统一为 `v3.1.0-rc.2`；未执行 hard reset / 清理未跟踪文件 / 整目录复制，未改远端 main。
+
+### 新增与增强
+
+- **A2 psf/requests 真实采集与统一窗口比较（G04）**：隔离库真实采集 psf/requests（CollectionRun 10 SUCCESS / research；issues 133、PR 73 全流 COMPLETE；TraceRun 13、ChangeRun 7、ResearchRun 7）；冻结 F06 `history/v1`（37 第一父提交，锚点 `76dfda3dbbe3…`，快照 `cbf14a1b-2ec5-4faf-b16e-49ebf988f62f`）；与 encode/httpx（143 第一父提交，锚点 `e347fb5e93b9…`）在统一窗口 `[2020-01-01T00:00:00Z, 2020-07-01T00:00:00Z)` 并排比较（第一父提交、月度趋势、代码增删量、每提交 churn、生产触达、热点集中度、生产/测试比例）；requests 严格 Bug 落地密度与关键词回退诊断因 F05 无 A 级严格样本记 `STRICT_SOURCE_UNAVAILABLE`（NOT_RUN，不记 0）；口径纠正：`3.50` 为“严格 Bug 落地密度（每百次第一父落地提交）”，`5/19=26.32%` 为“严格 Bug Issue 关联覆盖率”。
+- **B2 属性测试、动态实验与重放**：属性补齐名称/形式化陈述/正确性依据/docstring 出处；9 条最小反例一键重放实测（缺陷版 9/9 复现，修正版 9/9 通过，退出码 0/3）；修复前后执行路径对照（`path_comparison`）；2 条 SymPy 官方文档公开回归片段离线复现（零发现，未提交上游；历史 issue 逐条复现 NOT_RUN）；新增 `joint_view.json` 静态×动态联合展示；口径严格区分“自有教学缺陷发现 ✅ / 真实项目功能测试 ✅ / 发现真实新 Bug ❌”。
+- **C3 Halstead 与文件级 MI**：复用 Radon 6.0.1 增加函数级 Halstead Volume/Difficulty/Effort 与文件级 Maintainability Index（归一化 0–100）；只增字段，非 Python/AST 失败返回 `null` + `reason`；#758 对比表补两行（V 0.00→2.00、D 0.00→0.50、E 0.00→1.00；文件 MI 49.54→48.89，均 A 级）；明确“复杂度上升可能来自新增正确的异常处理分支，不能仅凭复杂度上升判断质量下降”。
+- **D2 真实浏览器走查（G06）**：Chrome 159 无头 + CDP，1920×1080 / 1440×900 / 1366×768 / 768×1024 / 390×844 × 15 页面全部 PASS（页面级横向滚动 0、外链 0、JS 异常 0、叶子截断 0）；整改汇总缺失原因中文化、churn=0 被误判为空、Diff 长行折行、长枚举/SHA 折行、`:focus-visible` 焦点环；截图 before 55 张 / after 75 张（`var/extensions/rc2-d2/screenshots/`）；Tab 逐键实测等如实记 NOT_RUN。
+- **D3 实验中心页面**：新增只读 `/app/experiments/`（三区块：属性测试/动态分析/实验记录），仅读取配置目录 JSON/文本，无在线代码执行、无前端框架/外链、无 POST；默认目录 `settings.PYREPO_EXPERIMENT_DIR`；15 项测试通过。
+
+### 验证与限制
+
+- 集成后全量离线：`pytest tests -q` → **897 passed, 2 skipped, 3 deselected, 1 warning**（既有 F08 zip 重复条目 warning）；`manage.py check` 0 问题；`makemigrations --check --dry-run` 无变化；`v3.1.0-rc.2` 打包与 R01–R10 验收见 `docs/F14-acceptance.md`（本机开发文档）。
+- 限制：L01 默认 NOT_RUN（未加 `--live`）；G11 GitHub Actions 双平台因未授权推送未触发（NOT_RUN）；requests 严格 Bug 落地密度 NOT_RUN（`STRICT_SOURCE_UNAVAILABLE`）；未推送远端、未合并 main、未创建远端发布。
+
 ## [v3.1.0-rc.1] — 2026-12-20 — F10–F14 增量：双仓比较研究、教学实验与动态分析、静态案例、页面优化与工程集成
 
 定位：在 `v3.0.0`（F01–F09）基础上交付 F10–F14 候选版本；不改动 F01–F08 的既有统计口径与资格判定，
