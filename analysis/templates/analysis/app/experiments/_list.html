@@ -1,0 +1,17 @@
+<div class="exp-list">
+  {% for view in experiments %}
+  <article class="exp-card">
+    <div class="exp-card-head">
+      <span class="badge muted">{{ view.id }}</span>
+      <span class="exp-title">{{ view.title|default:"—" }}</span>
+    </div>
+    {% if view.available %}
+    <div class="exp-card-meta">
+      <a href="{% url 'app:experiment-detail' view.id %}">查看三区块</a>
+    </div>
+    {% else %}
+    <p class="hint">产物缺失或损坏，对应区块暂不可用。</p>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>

@@ -8,6 +8,7 @@
   <title>{% block title %}PyRepoInsight · Web 操作台{% endblock %}</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23006951'/%3E%3Ctext x='8' y='12' font-size='10' text-anchor='middle' fill='white' font-family='sans-serif'%3EP%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="{% static 'app.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'experiments.css' %}?v=1">
 </head>
 <body>
 <header class="topbar">
@@ -18,6 +19,7 @@
   <ul>
     <li><a href="{% url 'app:overview' %}" {% if active == 'overview' %}class="active"{% endif %}>总览</a></li>
     <li><a href="{% url 'app:repos' %}" {% if active == 'repos' %}class="active"{% endif %}>仓库管理</a></li>
+    <li><a href="{% url 'app:experiments' %}" {% if active == 'experiments' %}class="active"{% endif %}>实验中心</a></li>
     <li><a href="{% url 'app:jobs' %}" {% if active == 'jobs' %}class="active"{% endif %}>采集任务</a></li>
     <li class="nav-group" style="list-style:none">当前快照</li>
     {% if snapshot_id %}

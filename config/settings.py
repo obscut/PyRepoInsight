@@ -34,6 +34,10 @@ PYREPO_FIXTURE_DIR = BASE_DIR / "tests" / "fixtures" / "v3"
 # F08 工作进程调用 F02 采集时使用的仓库工作目录根（按 owner/name 隔离）
 PYREPO_WORKSPACE_DIR = Path(
     os.getenv("PYREPO_WORKSPACE_DIR", BASE_DIR / "var" / "pipeline"))
+# D3 只读实验产物目录：Web 视图仅读取该目录下固定名称的 JSON/文本产物，
+# 不执行代码、不发起子进程、不写入；可由环境变量覆盖，便于测试与部署。
+PYREPO_EXPERIMENT_DIR = Path(
+    os.getenv("PYREPO_EXPERIMENT_DIR", BASE_DIR / "var" / "extensions" / "experiments"))
 # 任务租约：心跳间隔与过期时间（秒），可由环境变量覆盖
 PYREPO_JOB_HEARTBEAT_SECONDS = int(os.getenv("PYREPO_JOB_HEARTBEAT_SECONDS", "15"))
 PYREPO_JOB_LEASE_SECONDS = int(os.getenv("PYREPO_JOB_LEASE_SECONDS", "120"))
