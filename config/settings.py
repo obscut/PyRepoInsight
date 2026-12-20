@@ -38,6 +38,11 @@ PYREPO_WORKSPACE_DIR = Path(
 # 不执行代码、不发起子进程、不写入；可由环境变量覆盖，便于测试与部署。
 PYREPO_EXPERIMENT_DIR = Path(
     os.getenv("PYREPO_EXPERIMENT_DIR", BASE_DIR / "var" / "extensions" / "experiments"))
+# FIX-06 随源码包携带的内置教学示例产物目录；配置目录为空时页面回退展示示例，
+# 便于独立解包环境开箱了解产物结构；可由环境变量覆盖。
+PYREPO_EXPERIMENT_SAMPLE_DIR = Path(
+    os.getenv("PYREPO_EXPERIMENT_SAMPLE_DIR",
+              BASE_DIR / "analysis" / "fixtures" / "experiments"))
 # 任务租约：心跳间隔与过期时间（秒），可由环境变量覆盖
 PYREPO_JOB_HEARTBEAT_SECONDS = int(os.getenv("PYREPO_JOB_HEARTBEAT_SECONDS", "15"))
 PYREPO_JOB_LEASE_SECONDS = int(os.getenv("PYREPO_JOB_LEASE_SECONDS", "120"))

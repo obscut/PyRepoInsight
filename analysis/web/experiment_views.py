@@ -39,11 +39,23 @@ _VAR_PREFIX_RE = re.compile(r"^(?:var/extensions/|var\\extensions\\)[^/\\]+[/\\]
 # ----------------------------------------------------------------------
 # 目录解析与产物读取（只读、固定文件名、白名单）
 # ----------------------------------------------------------------------
-def _root_dir() -> Path:
+def _configured_root() -> Path:
     raw = getattr(settings, "PYREPO_EXPERIMENT_DIR", None)
     if raw is None:
         raw = settings.BASE_DIR / "var" / "extensions" / "experiments"
     return Path(raw)
+
+
+def _sample_root() -> Path:
+    raw = getattr(settings, "PYREPO_EXPERIMENT_SAMPLE_DIR", None)
+    if raw is None:
+        raw = settings.BASE_DIR / "analysis" / "fixtures" / "experiments"
+    return Path(raw)
+
+
+#: 路径脱敏沿用配置产物目录（与既有口径一致）
+def _root_dir() -> Path:
+    return _configured_root()
 
 
 def _safe_text(value: Any) -> str:
@@ -75,38 +87,55 @@ def _read_json(path: Path) -> tuple[Optional[dict], Optional[str]]:
 
 
 def _resolve(experiment_id: str) -> Path:
-    """按白名单解析实验目录；非法标识 / 穿越 / 不存在一律 404。"""
+    """按白名单解析实验目录；先查配置目录，再查内置示例目录。
+
+    非法标识 / 穿越 / 两个目录均不存在时一律 404。
+    """
     if not _SLUG_RE.match(experiment_id or ""):
         raise Http404("实验标识非法")
-    root = _root_dir().resolve()
-    candidate = (root / experiment_id).resolve()
-    try:
-        candidate.relative_to(root)
-    except ValueError:
-        raise Http404("实验标识非法")
-    if not candidate.is_dir():
-        raise Http404("实验不存在")
-    return candidate
+    for root in (_configured_root(), _sample_root()):
+        root_resolved = root.resolve()
+        candidate = (root_resolved / experiment_id).resolve()
+        try:
+            candidate.relative_to(root_resolved)
+        except ValueError:
+            continue
+        if candidate.is_dir():
+            return candidate
+    raise Http404("实验不存在")
 
 
-def _list_experiments() -> List[Dict[str, Any]]:
-    """枚举配置根目录下的实验子目录；目录缺失 / 非目录 / 标识非法时返回空列表。"""
-    root = _root_dir()
+def _product_dirs(root: Path) -> List[Path]:
+    """枚举根目录下标识合法的实验子目录；目录缺失 / 非目录时返回空列表。"""
     if not root.exists() or not root.is_dir():
         return []
-    out: List[Dict[str, Any]] = []
-    for child in sorted(root.iterdir()):
-        if not child.is_dir() or not _SLUG_RE.match(child.name):
-            continue
-        meta, status = _read_json(child / "experiment.json")
-        out.append({
-            "id": child.name,
-            "title": (meta or {}).get("title") or child.name,
-            "status": status,
-            "meta": meta,
-            "available": meta is not None,
-        })
-    return out
+    return [child for child in sorted(root.iterdir())
+            if child.is_dir() and _SLUG_RE.match(child.name)]
+
+
+def _load_product(exp_dir: Path) -> Dict[str, Any]:
+    meta, status = _read_json(exp_dir / "experiment.json")
+    return {
+        "id": exp_dir.name,
+        "title": (meta or {}).get("title") or exp_dir.name,
+        "status": status,
+        "meta": meta,
+        "available": meta is not None,
+    }
+
+
+def _list_experiments() -> tuple[List[Dict[str, Any]], str]:
+    """枚举实验产物；配置目录为空时回退到随包内置示例。
+
+    返回 (实验列表, 来源)：来源 ∈ ``configured`` / ``sample`` / ``none``。
+    """
+    configured = _product_dirs(_configured_root())
+    if configured:
+        return [_load_product(d) for d in configured], "configured"
+    sample = _product_dirs(_sample_root())
+    if sample:
+        return [_load_product(d) for d in sample], "sample"
+    return [], "none"
 
 
 # ----------------------------------------------------------------------
@@ -278,11 +307,13 @@ def _experiment_view(exp_dir: Path, meta: Optional[dict],
 
 @require_GET
 def index(request):
-    experiments = _list_experiments()
+    experiments, source = _list_experiments()
     items = [_experiment_view(_resolve(exp["id"]), exp["meta"])
              for exp in experiments]
     return render(request, "analysis/app/experiments/index.html", {
-        "active": "experiments", "experiments": items, "available": bool(items),
+        "active": "experiments", "experiments": items,
+        "available": bool(items), "source": source,
+        "sample_mode": source == "sample",
     })
 
 

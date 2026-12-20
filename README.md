@@ -150,6 +150,22 @@ $p = ".\.venv\Scripts\python.exe"
 & $p manage.py case_export --repo-dir var/trace_repos/httpx --changes-dir var/f04/run7_f041_f0314 --trace-dir var/trace/run7_f0314 --cases 758,721,1032,793,814 --output var/extensions/F12-cases/
 ```
 
+### 实验中心数据加载（独立解包环境）
+
+实验中心 `/app/experiments/` 为只读视图，默认读取 `var/extensions/experiments/`；随包携带一套内置教学示例，未放入正式产物时页面先展示示例并给出加载说明。
+
+```powershell
+$p = ".\.venv\Scripts\python.exe"
+# 把内置示例复制到实验产物目录（独立解包环境开箱即可看到示例结构）
+& $p manage.py experiments_setup
+# 从外部目录导入已有离线实验产物（每个子目录为一个实验）
+& $p manage.py experiments_setup --source <外部目录>
+# 或用环境变量指定产物目录，重启服务后生效
+# $env:PYREPO_EXPERIMENT_DIR = "D:\path\to\experiments"
+```
+
+每个实验子目录至少含 `experiment.json`；可选 `coverage.json`、`trace.json`、`replay_commands.txt`。命令仅复制或指向离线产物，不在页面执行实验代码。
+
 - 实验与案例结果均不作为真实仓库结论：夹具统一标记 `FIXTURE`，合成 Diff 标记 `synthetic`；
 - 详情与限制见开发阶段文档（本机 `docs/F10-study.md`、`docs/F11-experiments.md`、`docs/F12-cases.md`、`docs/F13-pages.md`、`docs/F14-acceptance.md`，不随源码包分发）。
 
