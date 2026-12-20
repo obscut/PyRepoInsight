@@ -73,7 +73,7 @@
 
     <div class="table-wrap">
       <table class="file-metrics">
-        <thead><tr><th>侧</th><th class="num">LOC（物理行）</th><th class="num">SLOC（非空非注释）</th><th class="num">块 CC</th><th class="num">最大嵌套</th><th>分析状态</th></tr></thead>
+        <thead><tr><th>侧</th><th class="num">LOC（物理行）</th><th class="num">SLOC（非空非注释）</th><th class="num">块 CC</th><th class="num">最大嵌套</th><th class="num">MI（0–100）</th><th class="num">等级</th><th>分析状态</th></tr></thead>
         <tbody>
           <tr>
             <th>旧侧</th>
@@ -82,6 +82,8 @@
             <td class="num">{{ side.sloc|default:"—" }}</td>
             <td class="num">{% if side.max_block_cc is not None %}{{ side.max_block_cc }}{% else %}—（不可估）{% endif %}</td>
             <td class="num">{{ side.max_nesting|default:"—" }}</td>
+            <td class="num">{% if side.mi and side.mi.mi is not None %}{{ side.mi.mi }}{% else %}—（不可估）{% endif %}</td>
+            <td class="num">{% if side.mi and side.mi.mi_rank is not None %}{{ side.mi.mi_rank }}{% else %}—（不可估）{% endif %}</td>
             <td>{{ side.analysis_status|default:"—" }}</td>
             {% endwith %}
           </tr>
@@ -92,6 +94,8 @@
             <td class="num">{{ side.sloc|default:"—" }}</td>
             <td class="num">{% if side.max_block_cc is not None %}{{ side.max_block_cc }}{% else %}—（不可估）{% endif %}</td>
             <td class="num">{{ side.max_nesting|default:"—" }}</td>
+            <td class="num">{% if side.mi and side.mi.mi is not None %}{{ side.mi.mi }}{% else %}—（不可估）{% endif %}</td>
+            <td class="num">{% if side.mi and side.mi.mi_rank is not None %}{{ side.mi.mi_rank }}{% else %}—（不可估）{% endif %}</td>
             <td>{{ side.analysis_status|default:"—" }}</td>
             {% endwith %}
           </tr>
@@ -101,7 +105,7 @@
 
     {% with d=file.delta %}
     {% if d %}
-    <p class="hint file-delta">ΔLOC {{ d.loc|default:"—" }} · ΔSLOC {{ d.sloc|default:"—" }} · Δ嵌套 {{ d.max_nesting|default:"—" }} · 决策 {{ d.decision|default:"—" }} · 循环 {{ d.loop|default:"—" }} · 异常 {{ d.exception|default:"—" }} · with {{ d.with|default:"—" }} · 提前返回 {{ d.early_return|default:"—" }} · 源码行 {{ d.source_lines|default:"—" }}</p>
+    <p class="hint file-delta">ΔLOC {{ d.loc|default:"—" }} · ΔSLOC {{ d.sloc|default:"—" }} · Δ嵌套 {{ d.max_nesting|default:"—" }} · 决策 {{ d.decision|default:"—" }} · 循环 {{ d.loop|default:"—" }} · 异常 {{ d.exception|default:"—" }} · with {{ d.with|default:"—" }} · 提前返回 {{ d.early_return|default:"—" }} · 源码行 {{ d.source_lines|default:"—" }} · ΔMI {% if d.maintainability and d.maintainability.mi is not None %}{{ d.maintainability.mi }}{% else %}—（不可估）{% endif %}</p>
     {% else %}
     <p class="hint file-delta">该状态不提供文件级 Δ 指标（缺失为 null，未冒充零值）。</p>
     {% endif %}
@@ -117,15 +121,33 @@
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>侧</th><th class="num">CC</th><th class="num">LOC</th><th class="num">SLOC</th><th class="num">最大嵌套</th></tr></thead>
+          <thead><tr><th>侧</th><th class="num">CC</th><th class="num">LOC</th><th class="num">SLOC</th><th class="num">最大嵌套</th><th class="num">Halstead V</th><th class="num">Halstead D</th><th class="num">Halstead E</th></tr></thead>
           <tbody>
-            <tr><th>旧侧</th><td class="num">{{ pair.before.cc|default:"—" }}</td><td class="num">{{ pair.before.loc|default:"—" }}</td><td class="num">{{ pair.before.sloc|default:"—" }}</td><td class="num">{{ pair.before.max_nesting|default:"—" }}</td></tr>
-            <tr><th>新侧</th><td class="num">{{ pair.after.cc|default:"—" }}</td><td class="num">{{ pair.after.loc|default:"—" }}</td><td class="num">{{ pair.after.sloc|default:"—" }}</td><td class="num">{{ pair.after.max_nesting|default:"—" }}</td></tr>
+            <tr>
+              <th>旧侧</th>
+              <td class="num">{{ pair.before.cc|default:"—" }}</td>
+              <td class="num">{{ pair.before.loc|default:"—" }}</td>
+              <td class="num">{{ pair.before.sloc|default:"—" }}</td>
+              <td class="num">{{ pair.before.max_nesting|default:"—" }}</td>
+              <td class="num">{% if pair.before.halstead and pair.before.halstead.volume is not None %}{{ pair.before.halstead.volume }}{% else %}—（不可估）{% endif %}</td>
+              <td class="num">{% if pair.before.halstead and pair.before.halstead.difficulty is not None %}{{ pair.before.halstead.difficulty }}{% else %}—（不可估）{% endif %}</td>
+              <td class="num">{% if pair.before.halstead and pair.before.halstead.effort is not None %}{{ pair.before.halstead.effort }}{% else %}—（不可估）{% endif %}</td>
+            </tr>
+            <tr>
+              <th>新侧</th>
+              <td class="num">{{ pair.after.cc|default:"—" }}</td>
+              <td class="num">{{ pair.after.loc|default:"—" }}</td>
+              <td class="num">{{ pair.after.sloc|default:"—" }}</td>
+              <td class="num">{{ pair.after.max_nesting|default:"—" }}</td>
+              <td class="num">{% if pair.after.halstead and pair.after.halstead.volume is not None %}{{ pair.after.halstead.volume }}{% else %}—（不可估）{% endif %}</td>
+              <td class="num">{% if pair.after.halstead and pair.after.halstead.difficulty is not None %}{{ pair.after.halstead.difficulty }}{% else %}—（不可估）{% endif %}</td>
+              <td class="num">{% if pair.after.halstead and pair.after.halstead.effort is not None %}{{ pair.after.halstead.effort }}{% else %}—（不可估）{% endif %}</td>
+            </tr>
           </tbody>
         </table>
       </div>
       {% with pd=pair.delta %}
-      {% if pd %}<p class="hint">ΔCC {{ pd.cc|default:"—" }} · ΔLOC {{ pd.loc|default:"—" }} · ΔSLOC {{ pd.sloc|default:"—" }} · Δ嵌套 {{ pd.max_nesting|default:"—" }}</p>{% endif %}
+      {% if pd %}<p class="hint">ΔCC {{ pd.cc|default:"—" }} · ΔLOC {{ pd.loc|default:"—" }} · ΔSLOC {{ pd.sloc|default:"—" }} · Δ嵌套 {{ pd.max_nesting|default:"—" }} · ΔV {% if pd.halstead and pd.halstead.volume is not None %}{{ pd.halstead.volume }}{% else %}—（不可估）{% endif %} · ΔD {% if pd.halstead and pd.halstead.difficulty is not None %}{{ pd.halstead.difficulty }}{% else %}—（不可估）{% endif %} · ΔE {% if pd.halstead and pd.halstead.effort is not None %}{{ pd.halstead.effort }}{% else %}—（不可估）{% endif %}</p>{% endif %}
       {% endwith %}
       {% if pair.reason %}<p class="form-error">配对原因：{{ pair.reason }}</p>{% endif %}
     </div>

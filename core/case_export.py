@@ -208,6 +208,7 @@ def _side_dict(metrics: FileMetrics, sha: str, path: str) -> Optional[dict]:
         "max_block_cc": metrics.max_block_cc,
         "max_function_cc": metrics.max_function_cc,
         "control": metrics.control,
+        "mi": metrics.mi,
         "analysis_status": metrics.analysis_status,
     }
 
@@ -220,6 +221,7 @@ def _file_side_metrics(metrics: FileMetrics) -> Optional[dict]:
         "sloc": metrics.sloc,
         "max_nesting": metrics.max_nesting,
         "control": metrics.control,
+        "mi": metrics.mi,
     }
 
 
@@ -637,12 +639,16 @@ def validate_case_document(doc: dict) -> None:
                     _fail(f"{fp}.pair: 非法 pair.status {pair.get('status')!r}", errors)
                 if pair["status"] != "matched" and not pair.get("reason"):
                     _fail(f"{fp}.pair: 非 matched 配对 reason 必填", errors)
+                _validate_side(pair.get("before"), f"{fp}.pair.before", errors)
+                _validate_side(pair.get("after"), f"{fp}.pair.after", errors)
             for pi, pair in enumerate(entry.get("pairs", [])):
                 pp = f"{fp}.pairs[{pi}]"
                 if pair.get("status") not in VALID_PAIR_STATUS:
                     _fail(f"{pp}: 非法 pair.status {pair.get('status')!r}", errors)
                 if pair["status"] != "matched" and not pair.get("reason"):
                     _fail(f"{pp}: 非 matched 配对 reason 必填", errors)
+                _validate_side(pair.get("before"), f"{pp}.before", errors)
+                _validate_side(pair.get("after"), f"{pp}.after", errors)
             _validate_diff(entry.get("diff"), fp, errors)
             for bad in _ABS_PATH_RE.findall(json.dumps(entry, ensure_ascii=False)):
                 _fail(f"{fp}: 检测到绝对路径", errors)
@@ -664,6 +670,37 @@ def _validate_side(side: Optional[dict], prefix: str,
     if side.get("control") is not None:
         if not isinstance(side["control"], dict):
             _fail(f"{prefix}.control 必须为对象", errors)
+    _validate_mi(side.get("mi"), f"{prefix}.mi", errors)
+    _validate_halstead(side.get("halstead"), f"{prefix}.halstead", errors)
+
+
+def _validate_mi(mi: Optional[dict], prefix: str,
+                 errors: List[str]) -> None:
+    if mi is None:
+        return
+    if not isinstance(mi, dict):
+        _fail(f"{prefix} 必须为对象或 null", errors)
+        return
+    if mi.get("mi") is not None and not isinstance(mi["mi"], (int, float)):
+        _fail(f"{prefix}.mi 必须为数值或 null", errors)
+    if mi.get("mi_rank") is not None and not isinstance(mi["mi_rank"], str):
+        _fail(f"{prefix}.mi_rank 必须为字符串或 null", errors)
+    if not isinstance(mi.get("reason", ""), str):
+        _fail(f"{prefix}.reason 必须为字符串", errors)
+
+
+def _validate_halstead(hal: Optional[dict], prefix: str,
+                       errors: List[str]) -> None:
+    if hal is None:
+        return
+    if not isinstance(hal, dict):
+        _fail(f"{prefix} 必须为对象或 null", errors)
+        return
+    for key in ("volume", "difficulty", "effort"):
+        if hal.get(key) is not None and not isinstance(hal[key], (int, float)):
+            _fail(f"{prefix}.{key} 必须为数值或 null", errors)
+    if not isinstance(hal.get("reason", ""), str):
+        _fail(f"{prefix}.reason 必须为字符串", errors)
 
 
 def _validate_diff(diff: Optional[dict], prefix: str,

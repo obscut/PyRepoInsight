@@ -32,6 +32,11 @@
             "max_block_cc": 7,
             "max_function_cc": 7,
             "max_nesting": 5,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "alpha/core.py",
             "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0002f6",
             "sloc": 95
@@ -53,6 +58,11 @@
             "max_block_cc": 6,
             "max_function_cc": 6,
             "max_nesting": 4,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "alpha/core.py",
             "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000001",
             "sloc": 90
@@ -167,6 +177,12 @@
                 "while": 1,
                 "with": 0
               },
+              "halstead": {
+                "difficulty": 0.5,
+                "effort": 1.0,
+                "reason": "",
+                "volume": 2.0
+              },
               "loc": 21,
               "max_nesting": 2,
               "sloc": 17
@@ -182,6 +198,12 @@
                 "try": 1,
                 "while": 0,
                 "with": 0
+              },
+              "halstead": {
+                "difficulty": 0.5,
+                "effort": 1.0,
+                "reason": "",
+                "volume": 2.0
               },
               "loc": 16,
               "max_nesting": 1,
@@ -228,6 +250,11 @@
             "max_block_cc": 3,
             "max_function_cc": 3,
             "max_nesting": 2,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "tests/test_core.py",
             "sha": "ffffffffffffffffffffffffffffffffff000322",
             "sloc": 52
@@ -249,6 +276,11 @@
             "max_block_cc": 3,
             "max_function_cc": 3,
             "max_nesting": 2,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "tests/test_core.py",
             "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee000321",
             "sloc": 48
@@ -286,6 +318,12 @@
                 "while": 0,
                 "with": 0
               },
+              "halstead": {
+                "difficulty": 0.5,
+                "effort": 1.0,
+                "reason": "",
+                "volume": 2.0
+              },
               "loc": 28,
               "max_nesting": 2,
               "sloc": 22
@@ -301,6 +339,12 @@
                 "try": 0,
                 "while": 0,
                 "with": 0
+              },
+              "halstead": {
+                "difficulty": 0.5,
+                "effort": 1.0,
+                "reason": "",
+                "volume": 2.0
               },
               "loc": 24,
               "max_nesting": 2,
@@ -378,6 +422,11 @@
             "max_block_cc": 4,
             "max_function_cc": 4,
             "max_nesting": 3,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "alpha/util.py",
             "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0002d1",
             "sloc": 60
@@ -399,6 +448,11 @@
             "max_block_cc": 4,
             "max_function_cc": 4,
             "max_nesting": 3,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "alpha/util.py",
             "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000002",
             "sloc": 60
@@ -477,6 +531,12 @@
                 "while": 0,
                 "with": 0
               },
+              "halstead": {
+                "difficulty": 0.5,
+                "effort": 1.0,
+                "reason": "",
+                "volume": 2.0
+              },
               "loc": 10,
               "max_nesting": 1,
               "sloc": 8
@@ -492,6 +552,12 @@
                 "try": 0,
                 "while": 0,
                 "with": 0
+              },
+              "halstead": {
+                "difficulty": 0.5,
+                "effort": 1.0,
+                "reason": "",
+                "volume": 2.0
               },
               "loc": 10,
               "max_nesting": 1,
@@ -538,6 +604,11 @@
             "max_block_cc": 2,
             "max_function_cc": 2,
             "max_nesting": 2,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "tests/test_util.py",
             "sha": "dddddddddddddddddddddddddddddddddd0002d1",
             "sloc": 50
@@ -559,6 +630,11 @@
             "max_block_cc": 2,
             "max_function_cc": 2,
             "max_nesting": 2,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "tests/test_util.py",
             "sha": "cccccccccccccccccccccccccccccccccc0002d1",
             "sloc": 32
@@ -596,6 +672,12 @@
                 "while": 0,
                 "with": 0
               },
+              "halstead": {
+                "difficulty": 0.5,
+                "effort": 1.0,
+                "reason": "",
+                "volume": 2.0
+              },
               "loc": 36,
               "max_nesting": 2,
               "sloc": 28
@@ -611,6 +693,12 @@
                 "try": 0,
                 "while": 0,
                 "with": 0
+              },
+              "halstead": {
+                "difficulty": 0.5,
+                "effort": 1.0,
+                "reason": "",
+                "volume": 2.0
               },
               "loc": 14,
               "max_nesting": 1,
@@ -679,6 +767,11 @@
             "max_block_cc": null,
             "max_function_cc": null,
             "max_nesting": null,
+            "mi": {
+              "mi": null,
+              "mi_rank": null,
+              "reason": "NOT_PYTHON"
+            },
             "path": "alpha/templates/prompt.txt",
             "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000408",
             "sloc": 46
@@ -691,6 +784,11 @@
             "max_block_cc": null,
             "max_function_cc": null,
             "max_nesting": null,
+            "mi": {
+              "mi": null,
+              "mi_rank": null,
+              "reason": "NOT_PYTHON"
+            },
             "path": "alpha/templates/prompt.txt",
             "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000003",
             "sloc": 36
@@ -812,6 +910,11 @@
             "max_block_cc": 5,
             "max_function_cc": 4,
             "max_nesting": 3,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "alpha/report.py",
             "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb00032e",
             "sloc": 60
@@ -833,6 +936,11 @@
             "max_block_cc": null,
             "max_function_cc": null,
             "max_nesting": 3,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "alpha/report.py",
             "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000004",
             "sloc": 60
@@ -872,6 +980,12 @@
                 "while": 0,
                 "with": 0
               },
+              "halstead": {
+                "difficulty": 0.5,
+                "effort": 1.0,
+                "reason": "",
+                "volume": 2.0
+              },
               "loc": 20,
               "max_nesting": 2,
               "sloc": 15
@@ -887,6 +1001,12 @@
                 "try": 0,
                 "while": 0,
                 "with": 0
+              },
+              "halstead": {
+                "difficulty": 0.5,
+                "effort": 1.0,
+                "reason": "",
+                "volume": 2.0
               },
               "loc": 20,
               "max_nesting": 2,
@@ -966,6 +1086,11 @@
             "max_block_cc": 3,
             "max_function_cc": 3,
             "max_nesting": 2,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "tests/test_util.py",
             "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000319",
             "sloc": 42
@@ -987,6 +1112,11 @@
             "max_block_cc": 3,
             "max_function_cc": 3,
             "max_nesting": 2,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "tests/test_util.py",
             "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000005",
             "sloc": 42
@@ -1053,6 +1183,12 @@
                 "while": 0,
                 "with": 0
               },
+              "halstead": {
+                "difficulty": 0.5,
+                "effort": 1.0,
+                "reason": "",
+                "volume": 2.0
+              },
               "loc": 12,
               "max_nesting": 1,
               "sloc": 10
@@ -1068,6 +1204,12 @@
                 "try": 0,
                 "while": 0,
                 "with": 0
+              },
+              "halstead": {
+                "difficulty": 0.5,
+                "effort": 1.0,
+                "reason": "",
+                "volume": 2.0
               },
               "loc": 12,
               "max_nesting": 1,
@@ -1174,6 +1316,11 @@
             "max_block_cc": 3,
             "max_function_cc": 3,
             "max_nesting": 2,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "alpha/legacy.py",
             "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000006",
             "sloc": 24
@@ -1236,6 +1383,12 @@
                 "try": 0,
                 "while": 0,
                 "with": 0
+              },
+              "halstead": {
+                "difficulty": 0.5,
+                "effort": 1.0,
+                "reason": "",
+                "volume": 2.0
               },
               "loc": 18,
               "max_nesting": 2,
@@ -1302,6 +1455,11 @@
             "max_block_cc": 3,
             "max_function_cc": 3,
             "max_nesting": 2,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "alpha/new_name.py",
             "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000386",
             "sloc": 30
@@ -1323,6 +1481,11 @@
             "max_block_cc": 3,
             "max_function_cc": 3,
             "max_nesting": 2,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "alpha/old_name.py",
             "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000007",
             "sloc": 30
@@ -1358,6 +1521,12 @@
                 "while": 0,
                 "with": 0
               },
+              "halstead": {
+                "difficulty": 0.5,
+                "effort": 1.0,
+                "reason": "",
+                "volume": 2.0
+              },
               "loc": 20,
               "max_nesting": 2,
               "sloc": 16
@@ -1373,6 +1542,12 @@
                 "try": 0,
                 "while": 0,
                 "with": 0
+              },
+              "halstead": {
+                "difficulty": 0.5,
+                "effort": 1.0,
+                "reason": "",
+                "volume": 2.0
               },
               "loc": 20,
               "max_nesting": 2,
@@ -1450,6 +1625,11 @@
             "max_block_cc": 6,
             "max_function_cc": 6,
             "max_nesting": 4,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "alpha/core.py",
             "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000387",
             "sloc": 104
@@ -1471,6 +1651,11 @@
             "max_block_cc": 6,
             "max_function_cc": 6,
             "max_nesting": 4,
+            "mi": {
+              "mi": 84.49,
+              "mi_rank": "A",
+              "reason": ""
+            },
             "path": "alpha/core.py",
             "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000008",
             "sloc": 100
