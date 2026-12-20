@@ -151,9 +151,9 @@ def test_artifact_count_and_sections_with_cases(registered):
 def test_release_manifest_v31_flags():
     sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
     import release_manifest as RM
-    assert RM.DEFAULT_VERSION == "v3.1.0-rc.1"
+    assert RM.DEFAULT_VERSION == "v3.1.0-rc.2"
     assert RM.REQUIRED_MIGRATION_MAX == 12
-    assert RM.package_prefix("v3.1.0-rc.1") == "PyRepoInsight-v3.1.0-rc.1"
+    assert RM.package_prefix("v3.1.0-rc.2") == "PyRepoInsight-v3.1.0-rc.2"
     assert "requirements-lab.txt" in RM.INCLUDE_ROOT_FILES
     assert "tools/experiments" in RM.INCLUDE_PREFIX_DIRS
 
@@ -180,7 +180,7 @@ def test_release_audit_includes_f10_f14_and_excludes_runtime():
                 "tests/test_f14_cases.py", "tests/test_f14_integration.py"):
         assert rel in included, rel
     for rel in ("tools/sanitize_release_checks.py", "qwerty.sqlite3",
-                "var/extensions/F12-cases/cases.json", "dist/v3.1.0-rc.1/SHA256SUMS"):
+                "var/extensions/F12-cases/cases.json", "dist/v3.1.0-rc.2/SHA256SUMS"):
         assert rel not in included, rel
     # 开发阶段文档不随源码包分发
     assert "docs/F10-F14-enhancement-plan.md" not in included
