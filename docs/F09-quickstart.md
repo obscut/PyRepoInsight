@@ -162,7 +162,7 @@ $env:GITHUB_TOKEN = "<只读令牌>"     # 只读令牌；不要写入代码、�
 
 - 真实联网全链路已在发布验收中实测通过（`v3.0.0-rc.2` 的 L01）：在独立于开发库/演示库的隔离库中，由独立 worker 与 Web 进程
   完成 Web 提交 `ANALYZE`（`pallets/markupsafe`，2024-01-01～2024-04-01）→ 11 个阶段 → 快照浏览 → Web 提交 `EXPORT` →
-  下载交付包 → `verify_bundle --recompute` 退出 0；记录见 `docs/F09-acceptance.md`。
+  下载交付包 → `verify_bundle --recompute` 退出 0（发布验收 R01–R10 与 L01 全部 PASS）。
 - F09 的 R01–R10 离线验收仍在无 Token、无外网的演示模式完成；默认运行 `smoke_release.py` 不联网，L01 记 `NOT_RUN`。
   如要自行复跑联网验证：在仓库/解包目录设好只读 `GITHUB_TOKEN` 后追加 `--live`
   （`python scripts/smoke_release.py --package <zip> --live` 会执行全部检查，约 13–14 分钟；只复跑联网项可加

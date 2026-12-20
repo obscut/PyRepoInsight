@@ -1,14 +1,13 @@
 # 变更记录（CHANGELOG）
 
 本文件记录 PyRepoInsight 自 V3.0 起的版本级变更。F01–F08 的逐次整改细节与验收数值保留在
-`docs/` 各阶段文档中（如 [F06–F08 联合验收](docs/F06-F08-acceptance.md)、
-[F09 发布计划](docs/F09-release-plan.md)），此处只做版本摘要。
+本机开发阶段文档中（不随仓库分发），此处只做版本摘要。
 
-## [未发布] — 2026-12-20 — 仓库发布整理（Git 跟踪、CI 修正与验收记录脱敏）
+## [未发布] — 2026-12-20 — 开源发布整理（MIT 许可证、开发文档精简、CI 修正与验收记录脱敏）
 
 定位：将 `v3.0.0-rc.2` 最终工作区（含 L01 瞬态网络重试与失败判定修正、仓库发布整理）正式纳入 Git 并在 GitHub 发布；
-不改变 F01–F08 分析口径；最终源码包、`SHA256SUMS` 与验收结论（R01–R10 + L01 全部 PASS）以
-`docs/F09-acceptance.md` 与本地 `dist/v3.0.0-rc.2/`（不入库）为准。
+不改变 F01–F08 分析口径；最终源码包、`SHA256SUMS` 与验收结论（R01–R10 + L01 全部 PASS）以本地
+`dist/v3.0.0-rc.2/`（不入库）为准。
 
 ### 变更与修复
 
@@ -17,7 +16,12 @@
   Windows 作业找不到源码包的问题。
 - `.gitignore`：补充 `*.sqlite3-shm`、根目录 `/release-checks*.json`（含本机路径，不入库）及
   令牌/凭据文件（`*.token`、`token.txt`、`tokens.json`、`credentials.json`、`.netrc`）忽略规则；
-  延续排除数据库、`.venv/`、`var/`、`data/`、`dist/` 与 `.workbuddy/`。
+  延续排除数据库、`.venv/`、`var/`、`data/`、`dist/`；开发阶段文档 `docs/*.md` 不入库，仅保留
+  `F09-quickstart.md`、`F07-demo.md`、`F08-operations.md` 三份使用/运维手册。
+- 许可证：新增根目录 `LICENSE`（MIT License，Copyright © 2026 PyRepoInsight contributors）；
+  `README.md`、`THIRD_PARTY_NOTICES.md` 同步声明项目许可证为 MIT；发布白名单纳入 `LICENSE`。
+- 文档清理：移除仓库内开发阶段文档；修正复核记录中的不当署名与措辞；
+  `README.md` 仅保留面向开源用户的手册与截图链接。
 - `README.md`：标注当前发布版本 `v3.0.0-rc.2` 与验收记录入口，更新离线测试计数
   （727 项：722 通过、2 跳过、3 个 live 默认排除）、CI 说明与对外脱敏流程。
 
@@ -30,8 +34,8 @@
 
 ### Git 仓库
 
-- 将 `v3.0.0-rc.2` 的全部 330 个发布文件（源码、迁移 0001–0011、模板、静态资源、测试与夹具、脚本、
-  文档与截图、CI）纳入 Git 跟踪；核对无数据库、令牌、虚拟环境、`var/`、`data/`、`dist/` 等运行期文件被跟踪。
+- 将 `v3.0.0-rc.2` 的源码、迁移 0001–0011、模板、静态资源、测试与夹具、脚本、
+  使用/运维手册与截图、CI 及 `LICENSE` 纳入 Git 跟踪；核对无数据库、令牌、虚拟环境、`var/`、`data/`、`dist/` 等运行期文件被跟踪。
 - 提交并推送至 `https://github.com/obscut/PyRepoInsight`（`main` 分支）。
 
 ## [v3.0.0-rc.2] — 2026-12-20 — 真实联网闭环验收（L01）与 git 鉴权修复

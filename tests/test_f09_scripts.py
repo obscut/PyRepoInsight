@@ -139,8 +139,8 @@ def test_demo_spawn_child_has_no_console_window(tmp_path):
 # 文档与清单一致性
 # ----------------------------------------------------------------------
 def test_deliverable_docs_exist():
-    for rel in ("README.md", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md",
-                "docs/F09-quickstart.md", "docs/F09-release-plan.md",
+    for rel in ("README.md", "CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
+                "docs/F09-quickstart.md", "docs/F07-demo.md", "docs/F08-operations.md",
                 ".github/workflows/test.yml", ".gitignore", ".gitattributes"):
         assert (PROJECT_ROOT / rel).is_file(), rel
 

@@ -31,7 +31,7 @@ def package_prefix(version: str) -> str:
 # 根目录文件（精确匹配）
 INCLUDE_ROOT_FILES = (
     "manage.py", "demo.py", "requirements.txt", "pytest.ini", "README.md",
-    "CHANGELOG.md", "THIRD_PARTY_NOTICES.md", ".gitignore", ".gitattributes",
+    "CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES.md", ".gitignore", ".gitattributes",
 )
 
 # 目录 -> 允许的后缀（递归）
@@ -45,10 +45,15 @@ INCLUDE_DIRS = {
     ".github": {".yml", ".yaml"},
 }
 
+# docs 下随开源仓库公开的 Markdown（其余为开发阶段文档，保留在本机、不进入发布包）
+DOCS_PUBLIC = {
+    "docs/F07-demo.md", "docs/F08-operations.md", "docs/F09-quickstart.md",
+}
+
 # 永不进入发布包的目录名（在任意层级出现即整棵子树排除）
 EXCLUDED_DIR_NAMES = {
     ".git", ".venv", "venv", "env", "__pycache__", ".pytest_cache",
-    ".mypy_cache", ".ruff_cache", ".workbuddy", ".idea", ".vscode",
+    ".mypy_cache", ".ruff_cache", ".idea", ".vscode",
     "node_modules", "dist", "build", ".staging", ".tox",
 }
 # 工作区根下不属发布输入的大目录（只记录目录本身，不逐文件展开）
@@ -66,7 +71,7 @@ MAX_FILE_BYTES = 8 * 1024 * 1024  # 单文件上限（截图 < 1MB，源码 < 10
 # 必需内容（缺失即阻断打包）
 REQUIRED_FILES = (
     "manage.py", "demo.py", "requirements.txt", "pytest.ini", "README.md",
-    "CHANGELOG.md", "THIRD_PARTY_NOTICES.md", ".gitignore", ".gitattributes",
+    "CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES.md", ".gitignore", ".gitattributes",
     "config/settings.py", "config/demo_settings.py", "config/urls.py", "config/wsgi.py",
     "analysis/models.py", "analysis/views.py", "analysis/reporting.py",
     "analysis/web/urls.py", "analysis/web/views.py", "analysis/web/helpers.py",
@@ -83,7 +88,8 @@ REQUIRED_FILES = (
     "tests/fixtures/v3/build_fixtures.py",
     "scripts/setup.ps1", "scripts/start.ps1", "scripts/stop.ps1",
     "scripts/audit_release.py", "scripts/build_release.py", "scripts/smoke_release.py",
-    "docs/F09-quickstart.md", ".github/workflows/test.yml",
+    "docs/F07-demo.md", "docs/F08-operations.md", "docs/F09-quickstart.md",
+    ".github/workflows/test.yml",
 )
 # 迁移：0001 起必须连续覆盖到 REQUIRED_MIGRATION_MAX
 REQUIRED_MIGRATION_DIR = "analysis/migrations"
@@ -176,6 +182,8 @@ def _is_whitelisted(rel: str) -> bool:
         return name in INCLUDE_ROOT_FILES
     allowed = INCLUDE_DIRS.get(parts[0])
     if allowed is None:
+        return False
+    if parts[0] == "docs" and suffix == ".md" and rel not in DOCS_PUBLIC:
         return False
     accepted = allowed | ({".gitignore", ".gitattributes"} if suffix == "" else set())
     return suffix in accepted or (suffix == "" and name in (".gitignore", ".gitattributes"))

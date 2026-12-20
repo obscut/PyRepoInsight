@@ -1,6 +1,6 @@
 # F07 · Web 操作台与可视化 — 演示与操作手册
 
-> 模块边界：视图只通过 `analysis.services.gateway` 的模块级函数取数；不直读 ORM、不扫描 `var/`、不调用 `core/*`、模板内不重算统计。静态资源全部本地分发，断网可演示。本手册对应 C0 契约（`C0-contract.md`）与 F07 开发要求（`F07-development.md`）。
+> 模块边界：视图只通过 `analysis.services.gateway` 的模块级函数取数；不直读 ORM、不扫描 `var/`、不调用 `core/*`、模板内不重算统计。静态资源全部本地分发，断网可演示。
 
 ## 1. 环境与启动
 

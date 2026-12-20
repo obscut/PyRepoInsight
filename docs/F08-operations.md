@@ -6,8 +6,7 @@
 > 实现文件：`analysis/services/jobs.py`、`analysis/services/adapters.py`、
 > `analysis/services/pipeline.py`、`core/bundle.py`、
 > `analysis/management/commands/{pipeline_worker,export_snapshot,verify_bundle}.py`、
-> `tests/test_f08_*.py`；C0 最小改动见第 10 节。
-> 共享契约见 [C0-contract.md](C0-contract.md)，联合验收见 [F06-F08-handoff.md](F06-F08-handoff.md)。
+> `tests/test_f08_*.py`。
 
 ## 1. 任务类型
 

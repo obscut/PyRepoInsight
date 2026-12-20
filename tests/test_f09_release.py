@@ -23,7 +23,7 @@ import release_manifest as RM  # noqa: E402
 
 IGNORE = shutil.ignore_patterns(
     ".venv", "var", "dist", ".git", "__pycache__", ".pytest_cache",
-    ".workbuddy", "data", "*.sqlite3", "*.zip")
+    "data", "*.sqlite3", "*.zip")
 
 
 def _copy_workspace(dest: Path) -> Path:

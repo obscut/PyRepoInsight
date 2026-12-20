@@ -8,7 +8,7 @@ PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提
 
 > 当前离线样例为**脱敏合成夹具（FIXTURE）**，不代表真实仓库统计结论；真实采集需要自备 GitHub Token 并联网。
 >
-> 当前发布版本：**`v3.0.0-rc.2`**。验收记录见 [F09 验收记录](docs/F09-acceptance.md)；源码包、`SHA256SUMS` 与对外脱敏验收记录位于 `dist/v3.0.0-rc.2/`。
+> 当前发布版本：**`v3.0.0-rc.2`**。源码包、`SHA256SUMS` 与对外脱敏验收记录（`release-checks.sanitized.json`）位于 `dist/v3.0.0-rc.2/`。
 
 ## 项目功能
 
@@ -68,7 +68,7 @@ GitHub API ──► core/collector.py ──► 原始响应回放（raw_payloa
 - `analysis/services/gateway.py` 是 Web 与任务层的唯一数据入口（统一 `{"schema","data","warnings","error"}` 信封）；
 - 快照产物只追加、不可覆盖，逐文件登记字节数与 SHA-256（`analysis/services/storage.py`）；
 - 任务队列为本地 SQLite 表 + `pipeline_worker` 进程（租约令牌 + 心跳，不引入 Redis/Celery）；
-- 详细设计：[3.0 架构](docs/v3-baseline.md) · [共享契约](docs/C0-contract.md) · [F08 运维手册](docs/F08-operations.md)。
+- 详细文档：[F08 运维手册](docs/F08-operations.md) · [F07 演示与操作手册](docs/F07-demo.md)。
 
 ## 环境要求
 
@@ -139,12 +139,11 @@ Django check → 迁移演示库到 0011 → 登记五套离线样例 → 验证
   ```
 
   窗口筛选在本地执行，列表仍需翻页；只读访问，禁止把凭证写入代码、命令历史或日志。
-- **真实联网全链路已在隔离环境实测通过**（`v3.0.0-rc.2` 的 L01，见 [F09 验收记录](docs/F09-acceptance.md)）：
+- **真实联网全链路已在隔离环境实测通过**（`v3.0.0-rc.2` 的 L01）：
   在独立库与独立 worker/Web 进程中，从 Web 提交 `ANALYZE`（`pallets/markupsafe`，2024-01-01～2024-04-01 窗口）→ 真实 GitHub API
   与 git 仓库完成 11 个阶段 → 快照在 Web 可见 → Web 提交 `EXPORT` → 下载交付包 → `verify_bundle --recompute` 退出 0。
   默认 `smoke_release.py` 不联网，L01 仍记 `NOT_RUN`；需用自有只读令牌并显式加 `--live` 才会重新执行。
-- 完整命令（含 Run 7 等依赖本机数据的高级示例与管理命令）见 [F06–F08 验收记录](docs/F06-F08-acceptance.md)、
-  [F08 运维手册](docs/F08-operations.md)、[F03 计划](docs/F03-plan.md)、[F05 计划](docs/F05-plan.md)。
+- 完整命令（含高级示例与管理命令）见 [F08 运维手册](docs/F08-operations.md) 与 [F07 演示与操作手册](docs/F07-demo.md)。
 
 ## 自动化测试
 
@@ -173,11 +172,11 @@ PyRepoInsight/
 ├── tests/                 # pytest 用例（F02–F09）+ tests/fixtures/v3 五套离线夹具
 ├── scripts/               # setup/start/stop.ps1、audit_release.py、build_release.py、smoke_release.py 等
 ├── tools/                 # 发布辅助工具：sanitize_release_checks.py（生成对外脱敏验收记录，不进入源码包）
-├── docs/                  # 各阶段设计、验收记录、使用手册、页面截图（screenshots/f07）
+├── docs/                  # 使用/运维手册与页面截图（screenshots/f07）
 ├── .github/workflows/     # CI
 ├── manage.py / demo.py    # Django 入口 / 旧版离线合成演示数据生成
 ├── requirements.txt / pytest.ini
-├── README.md / CHANGELOG.md / THIRD_PARTY_NOTICES.md
+├── README.md / CHANGELOG.md / LICENSE / THIRD_PARTY_NOTICES.md
 └── dist/<version>/        # 构建产物（不入库）：源码 ZIP、SHA256SUMS、release-checks.json 与 release-checks.sanitized.json
 ```
 
@@ -195,13 +194,10 @@ PyRepoInsight/
 
 ## 开源依赖与许可证
 
-- 第三方依赖、版本、来源与许可证见 **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**；
-- 项目自身许可证由项目权利人最终确认，本仓库未代为选择；对外发布或打标签需另行授权。
+- 项目自身源代码采用 **[MIT License](LICENSE)** 发布（Copyright © 2026 PyRepoInsight contributors）；
+- 第三方依赖、版本、来源与许可证见 **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**。
 
 ## 开发及贡献说明
 
-- 版本记录见 [CHANGELOG.md](CHANGELOG.md)；发布流程与验收矩阵见 [F09 发布计划](docs/F09-release-plan.md) 与 [F09 验收记录](docs/F09-acceptance.md)；
-- 修改分析口径（F01–F08）必须同步夹具、页面、导出与测试；发布前执行 `audit_release.py` → `build_release.py` → `smoke_release.py`（R01–R10）；
-- 不伪造提交历史与成员贡献；未获授权不执行 GitHub 推送、打标签或外发材料；
-- 阶段文档索引：[C0 共享契约](docs/C0-contract.md) · [F02 设计](docs/F02-Design-V1.2.1.md) · [F03 计划](docs/F03-plan.md) · [F04 计划](docs/F04-plan.md) · [F05 计划](docs/F05-plan.md) · [F06–F08 交接](docs/F06-F08-handoff.md) · [F07 演示手册](docs/F07-demo.md) · [F08 运维手册](docs/F08-operations.md) · [F06–F08 联合验收](docs/F06-F08-acceptance.md) · [F09 发布计划](docs/F09-release-plan.md) · [F09 快速手册](docs/F09-quickstart.md)
-- 早期文档：[需求](docs/requirements.md) · [架构](docs/architecture.md) · [数据库](docs/database.md) · [接口](docs/api.md) · [评审](docs/review.md) · [测试与报告](docs/test_plan.md)
+- 版本记录见 [CHANGELOG.md](CHANGELOG.md)；快速上手见 [F09 快速手册](docs/F09-quickstart.md)；
+- 修改分析口径（F01–F08）必须同步夹具、页面、导出与测试；发布前执行 `audit_release.py` → `build_release.py` → `smoke_release.py`（R01–R10）。
