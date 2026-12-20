@@ -16,15 +16,23 @@
     /app/jobs/<uuid>/status/                       任务状态只读 JSON（GET 轮询）
     /app/jobs/<uuid>/retry/                        失败重试（POST，CSRF）
     /app/compare/                                  多仓并排比较（≥2 快照）
+    /app/experiments/                              只读实验中心（三区块，离线产物 JSON）
+    /app/experiments/<id>/                         单个实验三区块
+    /app/experiments/<id>/<section>/               单区块（properties/dynamic/records）
 """
 from django.urls import path
 
-from analysis.web import views
+from analysis.web import experiment_views, views
 
 app_name = "app"
 
 urlpatterns = [
     path("", views.overview, name="overview"),
+    path("experiments/", experiment_views.index, name="experiments"),
+    path("experiments/<slug:experiment_id>/", experiment_views.detail,
+         name="experiment-detail"),
+    path("experiments/<slug:experiment_id>/<str:section>/", experiment_views.section,
+         name="experiment-section"),
     path("snapshots/<uuid:snapshot_id>/", views.snapshot_detail, name="snapshot-detail"),
     path("snapshots/<uuid:snapshot_id>/edges/", views.edges, name="edges"),
     path("snapshots/<uuid:snapshot_id>/changes/", views.changes, name="changes"),

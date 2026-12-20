@@ -1,0 +1,24 @@
+{% extends "analysis/app/base.html" %}
+{% block title %}实验中心 · PyRepoInsight{% endblock %}
+{% block content %}
+
+<section class="card">
+  <h2>实验中心（只读）</h2>
+  <p class="hint">页面仅读取离线实验产物 JSON；不执行代码、不调用子进程、不发起网络请求、不提供在线重放入口。重放命令以纯文本展示，需在仓库根目录由人工核对后执行。</p>
+</section>
+
+{% if available %}
+{% include "analysis/app/experiments/_list.html" %}
+{% for view in experiments %}
+{% include "analysis/app/experiments/_properties.html" %}
+{% include "analysis/app/experiments/_dynamic.html" %}
+{% include "analysis/app/experiments/_records.html" %}
+{% endfor %}
+{% else %}
+<div class="empty">
+  <h3>暂无实验产物</h3>
+  <p>尚未配置可读的实验产物目录；生成离线实验产物后，本页将展示属性测试、动态分析与实验记录三个区块。</p>
+</div>
+{% endif %}
+
+{% endblock %}

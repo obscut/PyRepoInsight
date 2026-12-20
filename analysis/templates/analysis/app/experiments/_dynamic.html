@@ -1,0 +1,53 @@
+{% if not section or section == 'dynamic' %}
+<section class="card exp-section">
+  <h2>动态分析 · {{ view.id }}</h2>
+  {% if view.dynamic.available %}
+  {% if view.dynamic.coverage_note %}<p class="hint">{{ view.dynamic.coverage_note }}</p>{% endif %}
+  {% for comp in view.dynamic.comparisons %}
+  <article class="exp-dyn">
+    <header class="exp-prop-head">
+      <span class="badge label">{{ comp.property_id }}</span>
+      <span class="exp-prop-title">{{ comp.title }}</span>
+    </header>
+    <div class="table-wrap exp-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>函数</th><th>版本</th><th>限定名</th><th>调用次数</th>
+            <th>执行行</th><th>异常</th><th>分支执行</th><th>分支覆盖</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for fn in comp.functions %}
+          {% for vname, v in fn.versions.items %}
+          <tr>
+            <td>{{ fn.function }}</td>
+            <td>{{ vname }}</td>
+            <td><code>{{ v.qualified_name|default:"—" }}</code></td>
+            <td class="num">{{ v.calls|default:"—" }}</td>
+            <td><code>{{ v.executed_lines|join:"; " }}</code></td>
+            <td>{{ v.exceptions|join:"; "|default:"—" }}</td>
+            <td class="num">{{ v.branch_executed|default:"—" }}/{{ v.branch_total|default:"—" }}</td>
+            <td class="num">{{ v.branch_ratio }}</td>
+          </tr>
+          {% endfor %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+  {% endfor %}
+  {% if view.dynamic.trace_fields or view.dynamic.trace_excluded %}
+  <div class="exp-trace">
+    {% if view.dynamic.trace_fields %}<p class="hint">追踪字段：{{ view.dynamic.trace_fields|join:"、" }}</p>{% endif %}
+    {% if view.dynamic.trace_excluded %}<p class="hint">排除项声明：{{ view.dynamic.trace_excluded|join:"、" }}</p>{% endif %}
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="empty">
+    <h3>暂无动态分析记录</h3>
+    <p>该实验产物中未找到分支覆盖、调用路径或 trace 摘要记录。</p>
+  </div>
+  {% endif %}
+</section>
+{% endif %}

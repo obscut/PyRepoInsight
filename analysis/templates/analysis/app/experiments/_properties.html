@@ -1,0 +1,66 @@
+{% if not section or section == 'properties' %}
+<section class="card exp-section">
+  <h2>属性测试 · {{ view.id }}</h2>
+  {% if view.properties.available %}
+  {% for prop in view.properties.properties %}
+  <article class="exp-prop">
+    <header class="exp-prop-head">
+      <span class="badge label">{{ prop.property_id }}</span>
+      <span class="exp-prop-title">{{ prop.title }}</span>
+    </header>
+    {% if prop.basis %}<p class="hint">依据说明：{{ prop.basis }}</p>{% endif %}
+    <p class="hint">
+      缺陷版发现反例 <strong>{{ prop.violation_count }}</strong> 个 ·
+      修正版预算内零发现 <strong>{{ prop.zero_count }}</strong> 个
+    </p>
+    <div class="exp-runs">
+      {% for run in prop.runs %}
+      <div class="exp-run">
+        <div class="exp-run-meta">
+          {% if run.status == 'FAIL_VIOLATION' %}
+          <span class="badge danger">{{ run.status }}</span>
+          {% elif run.status == 'PASS_ZERO_DISCOVERY' %}
+          <span class="badge ok">{{ run.status }}</span>
+          {% else %}
+          <span class="badge muted">{{ run.status }}</span>
+          {% endif %}
+          <span class="badge muted">版本 {{ run.version }}</span>
+          {% if run.seed is not None %}<span class="badge muted">种子 {{ run.seed }}</span>{% endif %}
+          <span class="badge muted">用例 {{ run.examples|default:"—" }}</span>
+          {% if run.stop_reason %}<span class="badge muted">{{ run.stop_reason }}</span>{% endif %}
+        </div>
+        {% if run.message %}<p class="hint">性质说明：{{ run.message }}</p>{% endif %}
+        {% if run.counterexample %}
+        <div class="exp-counter">
+          <div class="k">最小反例输入（JSON 原样展示，已转义）</div>
+          <pre><code>{{ run.counterexample }}</code></pre>
+        </div>
+        {% endif %}
+        {% if run.expected is not None or run.actual is not None %}
+        <div class="exp-io">
+          <div><span class="k">期望</span><code>{{ run.expected|default:"—" }}</code></div>
+          <div><span class="k">实际</span><code>{{ run.actual|default:"—" }}</code></div>
+        </div>
+        {% endif %}
+        {% if run.replay_command %}
+        <div class="exp-replay">
+          <div class="k">重放命令（纯文本，页面不执行）</div>
+          <pre><code>{{ run.replay_command }}</code></pre>
+        </div>
+        {% endif %}
+        {% if run.minimal_input_file %}
+        <p class="hint">最小反例文件：{{ run.minimal_input_file }}</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </article>
+  {% endfor %}
+  {% else %}
+  <div class="empty">
+    <h3>暂无属性测试记录</h3>
+    <p>该实验产物中未找到属性测试运行记录，或产物文件缺失。</p>
+  </div>
+  {% endif %}
+</section>
+{% endif %}

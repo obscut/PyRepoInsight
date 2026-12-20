@@ -1,0 +1,20 @@
+{% extends "analysis/app/base.html" %}
+{% block title %}实验中心 · {{ view.id }}{% endblock %}
+{% block content %}
+
+<section class="card">
+  <h2>实验中心 · {{ view.id }}</h2>
+  <p class="hint">只读视图；产物均来自离线实验记录，页面不执行代码、不调用子进程、不发起网络请求。</p>
+  <nav class="exp-nav" aria-label="实验区块导航">
+    <a href="{% url 'app:experiment-section' view.id 'properties' %}">属性测试</a>
+    <a href="{% url 'app:experiment-section' view.id 'dynamic' %}">动态分析</a>
+    <a href="{% url 'app:experiment-section' view.id 'records' %}">实验记录</a>
+    <a href="{% url 'app:experiments' %}">全部实验</a>
+  </nav>
+</section>
+
+{% include "analysis/app/experiments/_properties.html" %}
+{% include "analysis/app/experiments/_dynamic.html" %}
+{% include "analysis/app/experiments/_records.html" %}
+
+{% endblock %}
