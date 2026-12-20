@@ -34,9 +34,11 @@ if __package__ in (None, ""):  # 作为脚本直接运行时补齐包路径
     sys.path.insert(0, str(REPO_ROOT))
     from tools.experiments.properties import (  # type: ignore[no-redef]
         PROPERTIES, CheckResult, PropertySpec, get_property, missing_dependencies)
+    from tools.experiments import replay as replay_module  # type: ignore[no-redef]
 else:
     from .properties import (
         PROPERTIES, CheckResult, PropertySpec, get_property, missing_dependencies)
+    from . import replay as replay_module
 
 DEFAULT_OUTPUT = REPO_ROOT / "var" / "extensions" / "F11-lab"
 
@@ -241,14 +243,12 @@ def _write_json_input(output_dir: Path, subdir: str, fname: str,
     return str(path.relative_to(output_dir))
 
 
-def _replay_command(record: RunRecord, input_file: str) -> str:
-    if not input_file:
+def _replay_command(record: RunRecord, output_dir: Path) -> str:
+    if not record.minimal_input_file:
         return ""
-    rel_runner = RUNNER_PATH.relative_to(REPO_ROOT)
-    py = ".venv\\Scripts\\python.exe"
-    return (f'"{py}" "{rel_runner}" --replay '
-            f'{record.property_id} --version {record.version} '
-            f'--input-json "{input_file}"')
+    return replay_module.cli_command(
+        record.property_id, record.version,
+        replay_module.display_input(output_dir, record.minimal_input_file))
 
 
 def build_experiment_payload(records: list[RunRecord], args: argparse.Namespace,
@@ -295,6 +295,21 @@ def build_experiment_payload(records: list[RunRecord], args: argparse.Namespace,
             "early_stop_rule": "达到 max_examples 或时间预算先到为准；"
                                "发现违反即停止并收缩到最小反例",
         },
+        "properties": [
+            {
+                "property_id": spec.property_id,
+                "title": spec.title,
+                "domain": spec.domain,
+                "expectation": spec.expectation,
+                "description": spec.description,
+                "correctness_basis": spec.correctness_basis,
+                "docstring_ref": spec.docstring_ref,
+                "allowed_functions": list(spec.allowed_functions),
+                "invalid_inputs": [_jsonable(v) for v in spec.invalid_inputs],
+                "note": spec.note,
+            }
+            for spec in PROPERTIES
+        ],
         "runs": [rec.to_dict() for rec in records],
         "summary": summary,
         "limits": [
@@ -319,7 +334,7 @@ def write_products(output_dir: Path, records: list[RunRecord],
             rec.minimal_input_file = _write_json_input(
                 output_dir, "invalid_inputs",
                 f"{rec.property_id}__{rec.version}.json", rec.counterexample)
-        rec.replay_command = _replay_command(rec, rec.minimal_input_file)
+        rec.replay_command = _replay_command(rec, output_dir)
 
     payload = build_experiment_payload(records, args, started_at, finished_at)
     (output_dir / "experiment.json").write_text(
@@ -329,7 +344,19 @@ def write_products(output_dir: Path, records: list[RunRecord],
         for rec in records:
             fh.write(json.dumps(rec.to_dict(), ensure_ascii=False) + "\n")
 
-    replay_lines = [rec.replay_command for rec in records if rec.replay_command]
+    # 一键重放复核：缺陷版必须复现违反，修正版必须通过；结果落 replay_verification.json
+    verification = replay_module.write_verification(output_dir, records, run_cli=True)
+
+    replay_lines: list[str] = []
+    for case in verification["cases"]:
+        replay_lines.append(
+            f"# {case['property_id']} / buggy / seed {case['seed']}"
+            "（缺陷版复核：应复现同一违反，退出码 0）")
+        replay_lines.append(case["replay_command_buggy"])
+        replay_lines.append(
+            f"# {case['property_id']} / fixed / seed {case['seed']}"
+            "（修正版复核：应通过无违反，退出码 3）")
+        replay_lines.append(case["replay_command_fixed"])
     (output_dir / "replay_commands.txt").write_text(
         "\n".join(replay_lines) + ("\n" if replay_lines else ""), encoding="utf-8")
 

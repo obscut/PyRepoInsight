@@ -66,6 +66,12 @@ class PropertySpec:
     check: Callable[[Any, Any], CheckResult]
     invalid_inputs: tuple[Any, ...]
     note: str = ""
+    #: 自然语言形式化性质陈述（可读描述，不只给函数名）
+    description: str = ""
+    #: 「正确性属性」依据：对应哪条不变量 / 规格 / 数学性质，引用样例 docstring
+    correctness_basis: str = ""
+    #: 规格出处（样例 docstring 相对路径，供实验中心溯源）
+    docstring_ref: str = ""
 
     def module_path(self, version: str) -> Path:
         return EXAMPLES_DIR / self.version_files[version]
@@ -174,7 +180,16 @@ PROPERTIES: tuple[PropertySpec, ...] = (
         make_strategy=_units_strategy,
         check=_check_units,
         invalid_inputs=(-1,),
-        note="缺陷版 to_kib 丢弃余数；修正版保留商与余数，往返恒等。"),
+        note="缺陷版 to_kib 丢弃余数；修正版保留商与余数，往返恒等。",
+        description="对任意合法非负整数 n，先经 to_kib 分解为 (KiB, 余数)，"
+                    "再经 to_bytes 还原，所得字节数必须与输入 n 严格相等（往返恒等映射）。",
+        correctness_basis="对应单位换算的代数不变量：带余除法 n = q·1024 + r（0 ≤ r < 1024）"
+                          "是复合映射 to_bytes∘to_kib 等于恒等映射的前提；余数被丢弃则映射不"
+                          "可逆。样例 docstring 冻结规格 `to_bytes(*to_kib(n)) == n`"
+                          "（examples/units/buggy.py 与 fixed.py 首部注释）。该性质刻画函数对"
+                          "规格的正确性，而非输入边界校验。",
+        docstring_ref="tools/experiments/examples/units/{buggy,fixed}.py docstring"
+                      "（定义域与精确期望）"),
     PropertySpec(
         property_id="bucket_conservation",
         title="月份分桶计数守恒",
@@ -186,7 +201,15 @@ PROPERTIES: tuple[PropertySpec, ...] = (
         make_strategy=_buckets_strategy,
         check=_check_buckets,
         invalid_inputs=((1, 13),),
-        note="缺陷版桶编号误用 m // 3，月份 12 越界被静默丢弃；修正版用 (m-1)//3。"),
+        note="缺陷版桶编号误用 m // 3，月份 12 越界被静默丢弃；修正版用 (m-1)//3。",
+        description="对任意合法月份列表，分桶计数之和必须等于输入长度，且每个月份恰好"
+                    "落入 4 个季度桶（编号 0..3）之一：不丢月份，也不产生越界桶。",
+        correctness_basis="对应计数守恒不变量：桶映射 m → bucket 应是 {1..12} 到 {0..3} 的"
+                          "完备划分；「计数总和 == 列表长度」是无元素被丢弃的直接判据，桶编号"
+                          "越界（如桶 4）即违反划分规格。规格见样例 docstring 冻结的两条精确"
+                          "期望（examples/buckets/buggy.py 与 fixed.py 首部注释）。",
+        docstring_ref="tools/experiments/examples/buckets/{buggy,fixed}.py docstring"
+                      "（定义域与精确期望）"),
     PropertySpec(
         property_id="group_order_independent",
         title="分组结果对输入顺序不敏感",
@@ -198,7 +221,15 @@ PROPERTIES: tuple[PropertySpec, ...] = (
         make_strategy=_groups_strategy,
         check=_check_groups,
         invalid_inputs=(((4, 1),),),
-        note="缺陷版同键后写覆盖；修正版同键求和。"),
+        note="缺陷版同键后写覆盖；修正版同键求和。",
+        description="分组聚合结果必须与输入排列顺序无关：同键条目按值累加，结果等于"
+                    "独立基准按键逐项求和的值。",
+        correctness_basis="对应可交换 / 可结合聚合不变量：整数加法满足交换律与结合律，"
+                          "故按键求和的聚合结果不应依赖遍历顺序；「后写覆盖」破坏该不变量，"
+                          "使结果随排列改变。规格见样例 docstring `group_by_key(items) 与"
+                          "独立求和基准一致`（examples/groups/buggy.py 与 fixed.py 首部注释）。",
+        docstring_ref="tools/experiments/examples/groups/{buggy,fixed}.py docstring"
+                      "（定义域与精确期望）"),
 )
 
 

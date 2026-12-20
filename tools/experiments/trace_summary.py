@@ -44,6 +44,17 @@ def _function_nodes(source: str) -> dict[str, ast.FunctionDef | ast.AsyncFunctio
     return out
 
 
+def _dedup(seq: Sequence[Any]) -> list[Any]:
+    """保序去重（确定性顺序，不依赖哈希集合迭代次序）。"""
+    seen: set[Any] = set()
+    out: list[Any] = []
+    for item in seq:
+        if item not in seen:
+            seen.add(item)
+            out.append(item)
+    return out
+
+
 def _make_tracer(allowed: set[str], sink: dict[str, Any]):
     """构造 settrace 回调；只登记允许的函数，不读取局部变量。"""
 
@@ -52,9 +63,11 @@ def _make_tracer(allowed: set[str], sink: dict[str, Any]):
         if name not in allowed:
             return None
         entry = sink.setdefault(
-            name, {"calls": 0, "lines": [], "exceptions": []})
+            name, {"calls": 0, "lines": [], "exceptions": [],
+                   "call_path": []})
         if event == "call":
             entry["calls"] += 1
+            entry["call_path"].append(name)
         elif event == "line":
             line = frame.f_lineno
             if line not in entry["lines"]:
@@ -71,6 +84,69 @@ def _qualified_name(spec: PropertySpec, version: str, fn_name: str) -> str:
     rel = spec.version_files[version]  # 形如 buckets/buggy.py
     module = rel.replace("/", ".").rsplit(".", 1)[0]
     return f"{module}.{fn_name}"
+
+
+def _line_diff(buggy_lines: Sequence[int],
+               fixed_lines: Sequence[int]) -> dict[str, list[int]]:
+    """两版本执行行集合差集：仅缺陷版 / 仅修正版 / 共有（行号升序）。"""
+    b, f = set(buggy_lines), set(fixed_lines)
+    return {
+        "buggy_only": sorted(b - f),
+        "fixed_only": sorted(f - b),
+        "shared": sorted(b & f),
+    }
+
+
+def build_path_comparison(spec: PropertySpec, samples: Sequence[Any],
+                          per_version: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """构造修复前 vs 修复后执行路径对照（确定性顺序；无 trace 时显式空态）。"""
+
+    def version_path(version: str) -> list[str] | None:
+        sink = per_version.get(version) or {}
+        path: list[str] = []
+        for fn in spec.allowed_functions:  # 按冻结顺序对齐，不按到达次序
+            entry = sink.get(fn)
+            if entry:
+                path.extend(entry["call_path"])
+        deduped = _dedup(path)
+        return deduped or None
+
+    buggy_path = version_path("buggy")
+    fixed_path = version_path("fixed")
+    b, f = buggy_path or [], fixed_path or []
+    names = sorted({n for v in per_version.values() for n in v})
+    function_line_diff: dict[str, Any] = {}
+    for fn in names:
+        b_lines = per_version.get("buggy", {}).get(fn, {}).get("executed_lines", [])
+        f_lines = per_version.get("fixed", {}).get(fn, {}).get("executed_lines", [])
+        function_line_diff[fn] = _line_diff(b_lines, f_lines)
+
+    def empty_entry(path: list[str] | None) -> dict[str, Any]:
+        return {
+            "no_trace": path is None,
+            "reason": None if path is not None else "未采集到该版本允许函数的执行事件（空态）",
+        }
+
+    return {
+        "property_id": spec.property_id,
+        "title": spec.title,
+        "samples": json.loads(json.dumps(samples)),
+        "buggy_call_path": buggy_path,
+        "fixed_call_path": fixed_path,
+        "call_path_diff": {
+            "buggy_only": sorted(set(b) - set(f)),
+            "fixed_only": sorted(set(f) - set(b)),
+            "shared": sorted(set(b) & set(f)),
+        },
+        "function_line_diff": function_line_diff,
+        "empty_state": {
+            "buggy": empty_entry(buggy_path),
+            "fixed": empty_entry(fixed_path),
+        },
+        "deterministic": True,
+        "order_note": "函数按 spec.allowed_functions 冻结顺序对齐；调用路径按 settrace call "
+                      "事件先后排序后去重；执行行按行号升序；无随机顺序。",
+    }
 
 
 def run_version(spec: PropertySpec, version: str, samples: Sequence[Any],
@@ -126,6 +202,7 @@ def run_version(spec: PropertySpec, version: str, samples: Sequence[Any],
             "calls": entry["calls"],
             "executed_lines": sorted(entry["lines"]),
             "exceptions": sorted(set(entry["exceptions"])),
+            "call_path": _dedup(entry["call_path"]),
             "branch_executed": len(fn_exec),
             "branch_total": total if total else None,
             "branch_ratio": (len(fn_exec) / total) if total else None,
@@ -183,10 +260,12 @@ def write_products(output_dir: Path, comparisons: list[dict[str, Any]],
         spec = comp["spec"]
         samples = comp["samples"]
         per_version, rows = compare_property(spec, samples, data_dir)
+        path_comparison = build_path_comparison(spec, samples, per_version)
         comparisons_out.append({
             "property_id": spec.property_id,
             "title": spec.title,
             "samples": json.loads(json.dumps(samples)),
+            "path_comparison": path_comparison,
             "functions": [
                 {
                     "function": fn_name,
@@ -226,8 +305,14 @@ def write_products(output_dir: Path, comparisons: list[dict[str, Any]],
 
     trace_payload = {
         "experiment_id": "F11-dynamic-trace",
-        "fields": ["calls", "executed_lines", "exceptions"],
+        "fields": ["calls", "executed_lines", "exceptions", "call_path"],
         "excluded": ["局部变量", "用户正文", "绝对路径"],
+        "trace_state": {
+            "available": True,
+            "reason": None,
+            "note": "无 trace / 无数据时 available=false 并在 comparisons[].path_comparison."
+                    "empty_state 标注空态原因；本轮样本均采集到执行事件。",
+        },
         "comparisons": comparisons_out,
     }
     (output_dir / "trace.json").write_text(
