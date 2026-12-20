@@ -20,12 +20,15 @@ Web（F07）与测试只通过本模块读取快照、行数据、报告、比�
     list_jobs(page=1, size=25)
     list_artifacts(snapshot_id)
     open_artifact(snapshot_id, artifact_id)
+    list_cases(snapshot_id)          # F12（可选 cases 区块）
+    get_case(snapshot_id, case_id)   # F12
 """
 from __future__ import annotations
 
 import logging
+import re
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from analysis.models import AnalysisSnapshot, Artifact
 from analysis.services import contracts as C
@@ -38,7 +41,7 @@ from analysis.services.readers import read_csv, read_json
 logger = logging.getLogger(__name__)
 
 SECTION_ORDER = ["trace", "changes", "research", "history", "comparison",
-                 "bundle", "report"]
+                 "bundle", "report", "cases"]
 
 _NOTES = {
     "units": "比例字段存 0–1，页面展示为百分比并保留两位；计数为整数。",
@@ -208,6 +211,7 @@ class RealGateway:
         change = self._read_json(artifacts, "change_summary")
         research = self._read_json(artifacts, "research_summary")
         history = self._read_json(artifacts, "history_summary")
+        cases_doc = self._read_json(artifacts, "cases_summary")
 
         edges = self._read_csv(artifacts, "trace_edges") or []
         landings = self._read_csv(artifacts, "trace_landings") or []
@@ -245,6 +249,7 @@ class RealGateway:
             "history_months": None,
             "history_hotspots": None,
             "history_binary_touches": None,
+            "cases": None,
         }
         if has_trace:
             counts["grades"] = {
@@ -284,6 +289,10 @@ class RealGateway:
                 "totals": totals,
                 "metrics": history.get("metrics") or {},
             }
+
+        has_cases = "cases_summary" in artifacts and cases_doc is not None
+        if has_cases:
+            counts["cases"] = len(cases_doc.get("cases") or [])
 
         warnings: List[str] = []
         if not has_history:
@@ -339,6 +348,7 @@ class RealGateway:
             a["revision"], a["kind"], a["filename"]))
 
         sections = {block: (block in available) for block in C.BLOCKS}
+        sections["cases"] = has_cases
         return {
             "meta": meta,
             "coverage": coverage,
@@ -438,6 +448,61 @@ class RealGateway:
                                field="ids")
         from analysis.services import compare as compare_service
         return compare_service.compare_snapshots([str(v) for v in parsed])
+
+    # ---- F12 静态案例（只读；docs/F12-F13-cases-contract.md） ----
+    _CASE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
+
+    def _cases_document(self, snapshot_id) -> Tuple[AnalysisSnapshot, dict]:
+        snap = self._get_snapshot(snapshot_id)
+        artifacts = self._latest_artifacts(snap.id)
+        if "cases_summary" not in artifacts:
+            raise GatewayError(
+                "SECTION_UNAVAILABLE", "该快照未生成 F12 静态案例（cases 区块不可用）",
+                field="cases", extra={"block": "cases"})
+        doc = self._read_json(artifacts, "cases_summary")
+        if not isinstance(doc, dict) or doc.get("schema") != C.CASES_SCHEMA:
+            raise GatewayError("ARTIFACT_CORRUPT",
+                               f"cases.json schema 必须为 {C.CASES_SCHEMA}")
+        return snap, doc
+
+    def list_cases(self, snapshot_id) -> dict:
+        snap, doc = self._cases_document(snapshot_id)
+        items = []
+        for case in doc.get("cases") or []:
+            summary = case.get("summary") or {}
+            items.append({
+                "case_id": case.get("case_id"),
+                "label": case.get("label"),
+                "title": case.get("title"),
+                "issue_number": case.get("issue_number"),
+                "pr_number": case.get("pr_number"),
+                "files_total": summary.get("files_total"),
+                "missing_count": summary.get("missing_count"),
+            })
+        return {
+            "snapshot_id": str(snap.id),
+            "repo": snap.repository,
+            "origin": doc.get("origin") or snap.source,
+            "rule_version": doc.get("rule_version") or C.CASE_RULE_VERSION,
+            "items": items,
+            "total": len(items),
+        }
+
+    def get_case(self, snapshot_id, case_id) -> dict:
+        if not isinstance(case_id, str) or not self._CASE_ID_RE.match(case_id.strip()):
+            raise GatewayError("INVALID_PARAM", "case_id 格式非法", field="case_id")
+        cid = case_id.strip()
+        snap, doc = self._cases_document(snapshot_id)
+        for case in doc.get("cases") or []:
+            if str(case.get("case_id")) == cid:
+                return {
+                    "snapshot_id": str(snap.id),
+                    "repo": snap.repository,
+                    "origin": doc.get("origin") or snap.source,
+                    "rule_version": doc.get("rule_version") or C.CASE_RULE_VERSION,
+                    "case": case,
+                }
+        raise GatewayError("NOT_FOUND", f"案例不存在：{cid}", field="case_id")
 
     # ---- F08 任务（委托 analysis.services.jobs） ----
     def _jobs(self):
@@ -567,3 +632,11 @@ def list_artifacts(snapshot_id) -> dict:
 
 def open_artifact(snapshot_id, artifact_id) -> dict:
     return _call("open_artifact", snapshot_id, artifact_id)
+
+
+def list_cases(snapshot_id) -> dict:
+    return _call("list_cases", snapshot_id)
+
+
+def get_case(snapshot_id, case_id) -> dict:
+    return _call("get_case", snapshot_id, case_id)

@@ -1,0 +1,209 @@
+{% extends "analysis/app/base.html" %}
+{% block title %}案例 #{{ case.case_id }} · PyRepoInsight{% endblock %}
+{% block content %}
+
+{% include "analysis/app/partials/snapshot_meta.html" %}
+
+<nav class="breadcrumbs" aria-label="面包屑">
+  <a href="{% url 'app:overview' %}">总览</a>
+  <span class="crumb-sep">/</span>
+  <a href="{% url 'app:cases' snapshot.meta.snapshot_id %}">案例查询</a>
+  <span class="crumb-sep">/</span>
+  <span>#{{ case.case_id }}</span>
+</nav>
+
+<section class="card case-header">
+  <div class="case-card-head">
+    <span class="badge label-{{ case.label|default:"fixture" }}">{{ case.label|default:"fixture" }}</span>
+    <h2>{{ case.title|default:"—" }}</h2>
+    <code class="case-id">#{{ case.case_id }}</code>
+  </div>
+  {% if case_meta.origin == "FIXTURE" %}
+  <p class="hint"><span class="badge warn">FIXTURE · 自包含示例夹具，非真实仓库运行</span></p>
+  {% endif %}
+  {% if case.has_synthetic_diff %}
+  <p class="hint"><span class="badge warn">合成样例 · Diff 为夹具自有合成片段，不代表真实 Git 对象内容</span></p>
+  {% endif %}
+
+  <dl class="drill-chain">
+    <div class="drill-step"><dt>Issue</dt><dd>{% if case.issue_number is not None %}#{{ case.issue_number }}{% else %}—{% endif %}</dd></div>
+    <div class="drill-step"><dt>PR</dt><dd>{% if case.pr_number is not None %}#{{ case.pr_number }}{% else %}—{% endif %}</dd></div>
+    <div class="drill-step"><dt>旧侧 SHA</dt><dd><code>{{ case.shas.base|default:"—" }}</code></dd></div>
+    <div class="drill-step"><dt>新侧 SHA</dt><dd><code>{{ case.shas.head|default:"—" }}</code></dd></div>
+  </dl>
+
+  {% with ev=case.evidence %}
+  <div class="meta-grid">
+    <div class="item"><div class="k">关闭时间 (UTC)</div><div>{{ ev.closed_at_utc|default:"—" }}</div></div>
+    <div class="item"><div class="k">合并时间 (UTC)</div><div>{{ ev.merged_at_utc|default:"—" }}</div></div>
+    <div class="item"><div class="k">合并方式</div><div>{{ ev.merge_method|default:"—" }}</div></div>
+    <div class="item"><div class="k">落地方式</div><div>{{ ev.landing_method|default:"—" }}</div></div>
+    <div class="item"><div class="k">证据类型</div><div>{{ ev.evidence_type|default:"—" }}</div></div>
+  </div>
+  {% if ev.note %}<p class="hint">{{ ev.note }}</p>{% endif %}
+  {% endwith %}
+
+  {% with s=case.summary %}
+  <div class="kpi-grid case-summary">
+    <div class="kpi"><div class="label">文件总数</div><div class="value">{{ s.files_total|default:"—" }}</div></div>
+    <div class="kpi"><div class="label">生产文件</div><div class="value">{{ s.production_files|default:"—" }}</div></div>
+    <div class="kpi"><div class="label">生产 churn（增 + 删行）</div><div class="value">{{ s.production_churn|default:"—" }}</div></div>
+    <div class="kpi"><div class="label">变更函数</div><div class="value">{{ s.functions_changed|default:"—" }}</div></div>
+    <div class="kpi"><div class="label">缺失计数</div><div class="value">{{ s.missing_count|default:"—" }}</div></div>
+  </div>
+  {% if s.missing %}
+  <ul class="warnings">
+    {% for code in s.missing %}<li>{{ code }}（{{ code|default:"—" }}）</li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% endwith %}
+</section>
+
+{% for group in groups %}
+<section class="card case-group">
+  <h3>{{ group.label }}文件（{{ group.files|length }}）</h3>
+  {% for file in group.files %}
+  <details class="case-file" {% if forloop.first %}open{% endif %}>
+    <summary>
+      <span class="badge status-{{ file.status }}">{{ file.status_label }}</span>
+      <span class="badge muted">{{ file.category_label }}</span>
+      <code class="file-path">{{ file.old_path|default:"—" }}{% if file.new_path and file.new_path != file.old_path %} → {{ file.new_path }}{% endif %}</code>
+      <span class="file-churn">+{{ file.churn.added|default:"—" }} / −{{ file.churn.deleted|default:"—" }}</span>
+    </summary>
+
+    <div class="table-wrap">
+      <table class="file-metrics">
+        <thead><tr><th>侧</th><th class="num">LOC（物理行）</th><th class="num">SLOC（非空非注释）</th><th class="num">块 CC</th><th class="num">最大嵌套</th><th>分析状态</th></tr></thead>
+        <tbody>
+          <tr>
+            <th>旧侧</th>
+            {% with side=file.before %}
+            <td class="num">{{ side.loc|default:"—" }}</td>
+            <td class="num">{{ side.sloc|default:"—" }}</td>
+            <td class="num">{% if side.max_block_cc is not None %}{{ side.max_block_cc }}{% else %}—（不可估）{% endif %}</td>
+            <td class="num">{{ side.max_nesting|default:"—" }}</td>
+            <td>{{ side.analysis_status|default:"—" }}</td>
+            {% endwith %}
+          </tr>
+          <tr>
+            <th>新侧</th>
+            {% with side=file.after %}
+            <td class="num">{{ side.loc|default:"—" }}</td>
+            <td class="num">{{ side.sloc|default:"—" }}</td>
+            <td class="num">{% if side.max_block_cc is not None %}{{ side.max_block_cc }}{% else %}—（不可估）{% endif %}</td>
+            <td class="num">{{ side.max_nesting|default:"—" }}</td>
+            <td>{{ side.analysis_status|default:"—" }}</td>
+            {% endwith %}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    {% with d=file.delta %}
+    {% if d %}
+    <p class="hint file-delta">ΔLOC {{ d.loc|default:"—" }} · ΔSLOC {{ d.sloc|default:"—" }} · Δ嵌套 {{ d.max_nesting|default:"—" }} · 决策 {{ d.decision|default:"—" }} · 循环 {{ d.loop|default:"—" }} · 异常 {{ d.exception|default:"—" }} · with {{ d.with|default:"—" }} · 提前返回 {{ d.early_return|default:"—" }} · 源码行 {{ d.source_lines|default:"—" }}</p>
+    {% else %}
+    <p class="hint file-delta">该状态不提供文件级 Δ 指标（缺失为 null，未冒充零值）。</p>
+    {% endif %}
+    {% endwith %}
+
+    {% with pair=file.pair %}
+    {% if pair %}
+    <div class="pair-box">
+      <div class="pair-head">
+        <span class="badge">{{ pair.status_label }}</span>
+        <code>{{ pair.qualified_name|default:"—" }}</code>
+        <span class="form-hint">行号 旧 {{ pair.start_line_before|default:"—" }}–{{ pair.end_line_before|default:"—" }} · 新 {{ pair.start_line_after|default:"—" }}–{{ pair.end_line_after|default:"—" }}</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>侧</th><th class="num">CC</th><th class="num">LOC</th><th class="num">SLOC</th><th class="num">最大嵌套</th></tr></thead>
+          <tbody>
+            <tr><th>旧侧</th><td class="num">{{ pair.before.cc|default:"—" }}</td><td class="num">{{ pair.before.loc|default:"—" }}</td><td class="num">{{ pair.before.sloc|default:"—" }}</td><td class="num">{{ pair.before.max_nesting|default:"—" }}</td></tr>
+            <tr><th>新侧</th><td class="num">{{ pair.after.cc|default:"—" }}</td><td class="num">{{ pair.after.loc|default:"—" }}</td><td class="num">{{ pair.after.sloc|default:"—" }}</td><td class="num">{{ pair.after.max_nesting|default:"—" }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      {% with pd=pair.delta %}
+      {% if pd %}<p class="hint">ΔCC {{ pd.cc|default:"—" }} · ΔLOC {{ pd.loc|default:"—" }} · ΔSLOC {{ pd.sloc|default:"—" }} · Δ嵌套 {{ pd.max_nesting|default:"—" }}</p>{% endif %}
+      {% endwith %}
+      {% if pair.reason %}<p class="form-error">配对原因：{{ pair.reason }}</p>{% endif %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {% if file.missing_labels %}
+    <ul class="warnings">
+      {% for reason in file.missing_labels %}<li>{{ reason }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+
+    {% with diff=file.diff %}
+    {% if diff and diff.available %}
+    <div class="diff-box">
+      <div class="diff-head">
+        <span class="badge muted">统一 Diff · {{ diff.format|default:"unified" }}</span>
+        {% if diff.origin == "synthetic" %}<span class="badge warn">合成样例</span>{% endif %}
+        {% if diff.reason %}<span class="badge warn">{{ diff.reason }}</span>{% endif %}
+        {% if diff.truncated %}<span class="badge warn">已截断（max_lines {{ diff.max_lines|default:"—" }}）</span>{% endif %}
+      </div>
+      {% if diff.hunks %}
+      <div class="diff">
+        {% for hunk in diff.hunks %}
+        <div class="diff-hunk">
+          <div class="diff-hunk-head">@@ 旧起始 {{ hunk.old_start|default:"—" }} · 新起始 {{ hunk.new_start|default:"—" }} @@</div>
+          <div class="diff-unified" aria-label="统一 Diff">
+            {% for line in hunk.lines %}
+            <div class="diff-line" data-tag="{{ line.tag }}">
+              <span class="diff-no">{{ line.old_no|default:line.new_no|default:"" }}</span>
+              <span class="diff-sign" aria-hidden="true">{{ line.tag|default:" " }}</span>
+              <code class="diff-text">{{ line.text }}</code>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="diff-panes">
+            <div class="diff-pane diff-pane-old" aria-label="旧侧">
+              {% for line in hunk.lines %}
+              {% if line.tag != '+' %}
+              <div class="diff-line" data-tag="{{ line.tag }}">
+                <span class="diff-no">{{ line.old_no|default:"" }}</span>
+                <span class="diff-sign" aria-hidden="true">{{ line.tag|default:" " }}</span>
+                <code class="diff-text">{{ line.text }}</code>
+              </div>
+              {% endif %}
+              {% endfor %}
+            </div>
+            <div class="diff-pane diff-pane-new" aria-label="新侧">
+              {% for line in hunk.lines %}
+              {% if line.tag != '-' %}
+              <div class="diff-line" data-tag="{{ line.tag }}">
+                <span class="diff-no">{{ line.new_no|default:"" }}</span>
+                <span class="diff-sign" aria-hidden="true">{{ line.tag|default:" " }}</span>
+                <code class="diff-text">{{ line.text }}</code>
+              </div>
+              {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty">Diff 无片段（available=true 但 hunks 为空）。</div>
+      {% endif %}
+    </div>
+    {% elif diff %}
+    <div class="empty diff-unavailable">
+      <h3>Diff 不可用</h3>
+      <p>原因：{{ diff.reason|default:"未知" }}{% if diff.origin == "synthetic" %}（合成样例）{% endif %}</p>
+    </div>
+    {% else %}
+    <div class="empty">该文件未提供 Diff 片段。</div>
+    {% endif %}
+    {% endwith %}
+  </details>
+  {% endfor %}
+</section>
+{% endfor %}
+
+{% endblock %}

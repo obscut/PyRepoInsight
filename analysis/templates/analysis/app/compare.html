@@ -43,7 +43,19 @@
 </section>
 
 <section class="card">
-  <h2>指标并排表</h2>
+  <h2>同尺度月度趋势（提交数，次）</h2>
+  <p class="hint">各快照 F06 第一父链月数据（window 内自然月）；缺失月份断线不画零、不排名；样本不足或夹具来源仅作描述性并排，不展示确证推断。</p>
+  <div id="chart-compare-trend"></div>
+  {{ months_series|json_script:"data-compare-months" }}
+</section>
+
+<section class="card">
+  <details class="metric-details" open>
+    <summary>指标并排表（含分母 n / 分子 / 分母、可用性与不可用原因）</summary>
+  <div class="scale-toggle" role="group" aria-label="指标尺度切换">
+    <button type="button" class="secondary active" data-scale="raw" aria-pressed="true">原始数</button>
+    <button type="button" class="secondary" data-scale="normalized" aria-pressed="false">归一化（每百次落地）</button>
+  </div>
   <div class="table-wrap">
     <table>
       <thead>
@@ -54,8 +66,8 @@
       </thead>
       <tbody>
       {% for metric in metric_rows %}
-        <tr>
-          <td>{{ metric.label }}<br><span class="form-hint">单位：{{ metric.unit|default:"—" }}</span></td>
+        <tr data-row-scale="{{ metric.scale|default:"raw" }}">
+          <td>{{ metric.label }}<br><span class="form-hint">单位：{{ metric.unit|default:"—" }} · 尺度：{% if metric.scale == "normalized" %}归一化{% else %}原始计数{% endif %}</span></td>
           {% for cell in metric.cells %}
             <td class="num">
               {% if cell.available and cell.value is not None %}
@@ -71,6 +83,7 @@
       </tbody>
     </table>
   </div>
+  </details>
 
   <h3 style="margin:16px 0 8px">快照对照</h3>
   <div class="table-wrap">
@@ -99,4 +112,17 @@
 </div>
 {% endif %}
 
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var cmpEl = document.getElementById("data-compare-months");
+    if (cmpEl) {
+      App.drawCompareTrend(document.getElementById("chart-compare-trend"),
+        JSON.parse(cmpEl.textContent || "[]"));
+    }
+    App.initCompareScale(document);
+  });
+</script>
 {% endblock %}

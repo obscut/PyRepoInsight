@@ -35,7 +35,7 @@ jobs:
       - name: Migrations drift check
         run: python manage.py makemigrations --check --dry-run
 
-      - name: Empty-database migration (0001..0011)
+      - name: Empty-database migration (0001..0012)
         run: |
           python manage.py migrate --noinput
           python - <<'PY'
@@ -44,8 +44,8 @@ jobs:
           names = [r[0] for r in conn.execute(
               "select name from django_migrations where app='analysis' order by name")]
           assert names and names[0] == "0001_initial", names[:3]
-          assert names[-1] == "0011_f08_snapshots_jobs", names[-3:]
-          assert len(names) == 11, len(names)
+          assert names[-1] == "0012_f12_cases_section", names[-3:]
+          assert len(names) == 12, len(names)
           print("analysis migrations:", len(names), names[-1])
           PY
 

@@ -177,7 +177,7 @@ try {
     # ------------------------------------------------------------------
     # 7. 数据库迁移（仅演示库 var/demo/qwerty.sqlite3）
     # ------------------------------------------------------------------
-    Write-Stage "migrate" "迁移演示数据库 var\demo\qwerty.sqlite3 到 0011"
+    Write-Stage "migrate" "迁移演示数据库 var\demo\qwerty.sqlite3 到 0012"
     $migOut = & $VenvPy manage.py migrate --noinput 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0) {
         Stop-WithError ("数据库迁移失败：{0}" -f $migOut.Trim()) "可删除 var\demo\qwerty.sqlite3 后重新执行 setup.ps1"
