@@ -53,6 +53,7 @@ jobs:
         env:
           DJANGO_SETTINGS_MODULE: config.demo_settings
         run: |
+          mkdir -p var/demo/snapshots var/demo/raw_payloads var/demo/pipeline var/demo/logs var/demo/runtime
           python manage.py migrate --noinput
           for name in normal normal-peer empty partial gamma; do
             python manage.py register_snapshot --fixture "$name"
