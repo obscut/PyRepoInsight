@@ -171,6 +171,7 @@ def test_no_absolute_path_leak(experiment_root):
 # ----------------------------------------------------------------------
 def test_missing_products_empty_state(tmp_path, settings):
     settings.PYREPO_EXPERIMENT_DIR = tmp_path / "nope"
+    settings.PYREPO_EXPERIMENT_SAMPLE_DIR = tmp_path / "no-sample"
     resp = Client().get("/app/experiments/")
     assert resp.status_code == 200
     html = resp.content.decode()

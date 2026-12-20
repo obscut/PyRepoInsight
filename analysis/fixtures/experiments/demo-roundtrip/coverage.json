@@ -1,0 +1,36 @@
+{
+  "experiment_id": "demo-roundtrip",
+  "note": "动态覆盖与静态复杂度分列；分支总数为 0 时分支比例为空。",
+  "comparisons": [
+    {
+      "property_id": "units_roundtrip",
+      "title": "整数单位换算往返",
+      "samples": [0, 1, 1024],
+      "functions": [
+        {
+          "function": "to_bytes",
+          "versions": {
+            "buggy": {
+              "qualified_name": "units.buggy.to_bytes",
+              "calls": 4,
+              "executed_lines": [33],
+              "exceptions": [],
+              "branch_executed": 1,
+              "branch_total": 2,
+              "branch_ratio": 0.5
+            },
+            "fixed": {
+              "qualified_name": "units.fixed.to_bytes",
+              "calls": 4,
+              "executed_lines": [30],
+              "exceptions": [],
+              "branch_executed": 1,
+              "branch_total": 2,
+              "branch_ratio": 0.5
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

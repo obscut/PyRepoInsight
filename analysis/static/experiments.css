@@ -70,6 +70,19 @@
 .exp-trace { margin-top: 10px; }
 .exp-trace p { margin: 4px 0; }
 
+.exp-sample-note {
+  border: 1px solid var(--accent-soft);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  padding: 12px 16px;
+  margin: 0 0 14px;
+}
+.exp-sample-note h3 { margin: 0 0 6px; }
+
+.exp-guidance { margin: 10px 0 0; padding-left: 1.2em; display: grid; gap: 10px; }
+.exp-guidance li { line-height: 1.65; }
+.exp-guidance code { word-break: break-all; }
+
 .exp-nav { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 .exp-nav a {
   padding: 6px 12px;

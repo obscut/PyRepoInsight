@@ -1,0 +1,6 @@
+{
+  "experiment_id": "demo-roundtrip-trace",
+  "fields": ["calls", "executed_lines", "exceptions"],
+  "excluded": ["局部变量", "用户正文", "绝对路径"],
+  "comparisons": []
+}
