@@ -110,6 +110,31 @@ def test_minimal_counterexample_replay_reproduces(tmp_path):
                               input_path) == 0
 
 
+def test_property_metadata_and_replay_verification(tmp_path):
+    output = _run_full(tmp_path)
+    experiment = json.loads((output / "experiment.json").read_text(encoding="utf-8"))
+    by_id = {p["property_id"]: p for p in experiment["properties"]}
+    for spec in PROPERTIES:
+        meta = by_id[spec.property_id]
+        # 正确性属性：自然语言描述 + 依据（不变量/规格/数学性质）+ 出处
+        assert meta["description"], f"{spec.property_id} 缺少形式化性质描述"
+        assert meta["correctness_basis"], f"{spec.property_id} 缺少正确性依据"
+        assert meta["docstring_ref"], f"{spec.property_id} 缺少规格出处"
+
+    verification = json.loads(
+        (output / "replay_verification.json").read_text(encoding="utf-8"))
+    assert verification["summary"]["all_buggy_reproduced"] is True
+    assert verification["summary"]["all_fixed_pass"] is True
+    for case in verification["cases"]:
+        assert case["buggy_replay"]["reproduced"] is True
+        assert case["fixed_replay"]["passes"] is True
+        # 跨平台一键命令：模块调用形式，相对解释器路径
+        assert "-m tools.experiments.runner" in case["replay_command_buggy"]
+        assert "-m tools.experiments.runner" in case["replay_command_fixed"]
+        assert "D:\\" not in case["replay_command_buggy"]
+        assert "D:\\" not in case["replay_command_fixed"]
+
+
 def test_expected_error_inputs_recorded(tmp_path):
     output = _run_full(tmp_path)
     cases = _read_cases(output)

@@ -29,7 +29,7 @@ if missing_dependencies():
         allow_module_level=True)
 
 ALLOWED_FIELDS = {
-    "qualified_name", "calls", "executed_lines", "exceptions",
+    "qualified_name", "calls", "executed_lines", "exceptions", "call_path",
     "branch_executed", "branch_total", "branch_ratio",
 }
 
@@ -117,6 +117,36 @@ def test_before_after_differences_match_sample_facts(tmp_path):
     items = [(1, 2), (1, 3), (2, -1)]
     assert group_spec.check(g_buggy, items).status == "VIOLATION"
     assert group_spec.check(g_fixed, items).status == "OK"
+
+
+def test_path_comparison_present_and_deterministic(tmp_path):
+    output = _run_full(tmp_path)
+    coverage = json.loads((output / "coverage.json").read_text(encoding="utf-8"))
+    trace = json.loads((output / "trace.json").read_text(encoding="utf-8"))
+
+    assert trace["trace_state"]["available"] is True
+    for spec in PROPERTIES:
+        comp = next(c for c in coverage["comparisons"]
+                    if c["property_id"] == spec.property_id)
+        pc = comp["path_comparison"]
+        # 修复前 vs 修复后调用路径对照
+        assert pc["buggy_call_path"] is not None
+        assert pc["fixed_call_path"] is not None
+        assert pc["call_path_diff"].keys() == {"buggy_only", "fixed_only", "shared"}
+        assert set(pc["function_line_diff"]) <= set(spec.allowed_functions)
+        # 确定性顺序与显式空态
+        assert pc["deterministic"] is True
+        assert pc["empty_state"]["buggy"]["no_trace"] is False
+        assert pc["empty_state"]["fixed"]["no_trace"] is False
+        # trace.json 与 coverage.json 的路径对照一致
+        trace_comp = next(c for c in trace["comparisons"]
+                          if c["property_id"] == spec.property_id)
+        assert trace_comp["path_comparison"]["buggy_call_path"] == pc["buggy_call_path"]
+        # 函数级 call_path 字段存在且为有序去重列表
+        for fn in comp["functions"]:
+            for entry in fn["versions"].values():
+                assert entry["call_path"] == sorted(set(entry["call_path"])) or \
+                    entry["call_path"] == list(dict.fromkeys(entry["call_path"]))
 
 
 def test_compare_csv_matches_coverage_json(tmp_path):
