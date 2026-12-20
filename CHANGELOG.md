@@ -28,7 +28,8 @@
 - 离线全量：`pytest -q` → 837 passed, 2 skipped, 3 deselected（1 既有 zipfile 警告）；`manage.py check`、`makemigrations --check --dry-run` 通过；`audit_release.py` PASS；`build_release.py` 生成 `dist/v3.1.0-rc.1/`；`smoke_release.py` R01–R10 见本机验收记录。
 - 限制：psf/requests 真实采集未完成（`BLOCKED`）；L01 真实联网训练默认 `NOT_RUN`；浏览器真实走查与 P2 实验页签 `NOT_RUN`（以 Django 测试客户端与静态检查为证据）；未推送远端、未创建远端发布。
 
-## [未发布] — 2026-12-20 — 开源发布整理（MIT 许可证、开发文档精简、CI 修正与验收记录脱敏）
+## [v3.0.0] — 2026-12-20 — V3.0 正式发布（MIT 许可证、仓库发布整理与正式版本冻结）
+
 定位：基于干净 V3.0 基线（F01–F09）冻结并发布正式版本 `v3.0.0`（含 L01 瞬态网络重试与失败判定修正、
 仓库发布整理、MIT 许可证与开发文档精简）；不改变 F01–F08 分析口径；最终源码包、`SHA256SUMS` 与验收结论
 （R01–R10 + L01 全部 PASS）以 `dist/v3.0.0/` 与 GitHub Release `v3.0.0` 为准。

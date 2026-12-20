@@ -1,6 +1,6 @@
 # PyRepoInsight
 
-Python 开源项目演化与缺陷修复分析系统 · Django + SQLite · V3.1 候选版（`v3.1.0-rc.1`）
+Python 开源项目演化与缺陷修复分析系统 · Django + SQLite · V3.1 候选版（`v3.1.0-rc.2`）
 
 PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提交 / 代码差异与本地 Git 历史，
 形成**可追溯、可冻结、可导出、可独立复算**的分析快照：从缺陷关联（Issue ↔ PR ↔ 落地提交）、
@@ -8,7 +8,7 @@ PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提
 
 > 当前离线样例为**脱敏合成夹具（FIXTURE）**，不代表真实仓库统计结论；真实采集需要自备 GitHub Token 并联网。
 >
-> 当前候选版本：**`v3.1.0-rc.1`**（上一正式版 `v3.0.0`）。源码包、`SHA256SUMS` 与对外脱敏验收记录（`release-checks.sanitized.json`）位于 `dist/v3.1.0-rc.1/`。
+> 当前候选版本：**`v3.1.0-rc.2`**（上一正式版 `v3.0.0`）。源码包、`SHA256SUMS` 与对外脱敏验收记录（`release-checks.sanitized.json`）位于 `dist/v3.1.0-rc.2/`。
 >
 > V3.1 在 V3.0（F01–F09）基础上新增 F10–F14：双仓历史比较研究脚本、可选教学实验与动态分析、静态案例（Issue→PR→提交→文件→函数与受限 Diff）、页面优化与案例查询、工程集成；不改动 F01–F08 的既有统计口径。
 ## 项目功能
@@ -187,7 +187,7 @@ $env:DJANGO_SETTINGS_MODULE = "config.settings"
 # 可选：追加 --live（需环境变量 GITHUB_TOKEN）在隔离库执行 L01 真实联网全链路
 ```
 
-- 当前基线（v3.1.0-rc.1）：**842 项用例：离线 837 通过、2 跳过、3 个 live 用例默认排除（`-m live` 显式运行）、1 个既有警告**；
+- 当前基线（v3.1.0-rc.2）：**842 项用例：离线 837 通过、2 跳过、3 个 live 用例默认排除（`-m live` 显式运行）、1 个既有警告**；
 - 测试默认离线：不访问 GitHub，不依赖 `qwerty.sqlite3`；`pytest.ini` 已配置 `-m "not live"`；F11 的 13 项实验测试在缺少 `requirements-lab.txt` 依赖时自动跳过；
 - CI（`.github/workflows/test.yml`）：Ubuntu 上跑跨平台检查、发布审计/打包与全量 pytest；Windows 上验证 PowerShell 5.1 脚本语法、确定性打包与独立解包验收（R01–R06、R09，包名取自构建记录，不硬编码版本号）。
 
