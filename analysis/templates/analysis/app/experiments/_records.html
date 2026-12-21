@@ -1,0 +1,59 @@
+{% if not section or section == 'records' %}
+<section class="card exp-section">
+  <h2>实验记录 · {{ view.id }}</h2>
+  {% if view.records.available %}
+  <div class="meta-grid">
+    <div class="item"><div class="k">实验标识</div><div>{{ view.records.experiment_id }}</div></div>
+    <div class="item"><div class="k">标题</div><div>{{ view.records.title }}</div></div>
+    <div class="item"><div class="k">数据来源</div><div>{{ view.records.data_source|default:"—" }}</div></div>
+    <div class="item"><div class="k">种子</div><div>{{ view.records.seeds|join:", "|default:"—" }}</div></div>
+    <div class="item"><div class="k">最大用例数</div><div>{{ view.records.max_examples|default:"—" }}</div></div>
+    <div class="item"><div class="k">时间预算（秒）</div><div>{{ view.records.time_budget_seconds|default:"—" }}</div></div>
+    <div class="item"><div class="k">开始时间</div><div>{{ view.records.started_at|default:"—" }}</div></div>
+    <div class="item"><div class="k">结束时间</div><div>{{ view.records.finished_at|default:"—" }}</div></div>
+  </div>
+
+  {% if view.records.tool_versions %}
+  <h3>环境与依赖版本</h3>
+  <div class="meta-grid">
+    {% for name, version in view.records.tool_versions.items %}
+    <div class="item"><div class="k">{{ name }}</div><div>{{ version }}</div></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if view.records.isolation %}
+  <h3>隔离声明</h3>
+  <ul class="warnings">
+    {% for key, value in view.records.isolation.items %}
+    <li>{{ key }}：{{ value }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if view.records.command %}
+  <h3>运行命令（纯文本，页面不执行）</h3>
+  <pre><code>{{ view.records.command|join:" " }}</code></pre>
+  {% endif %}
+
+  {% if view.replay_lines %}
+  <h3>可复现重放步骤</h3>
+  {% for line in view.replay_lines %}<pre><code>{{ line }}</code></pre>{% endfor %}
+  {% endif %}
+
+  {% if view.records.early_stop_rule %}<p class="hint">停止规则：{{ view.records.early_stop_rule }}</p>{% endif %}
+
+  {% if view.records.limits %}
+  <h3>口径与限制</h3>
+  <ul class="warnings">
+    {% for limit in view.records.limits %}<li>{{ limit }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% else %}
+  <div class="empty">
+    <h3>暂无实验记录</h3>
+    <p>该实验缺少元数据产物，环境、种子预算与可复现说明暂不可用。</p>
+  </div>
+  {% endif %}
+</section>
+{% endif %}

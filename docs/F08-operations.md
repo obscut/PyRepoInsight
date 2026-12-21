@@ -60,7 +60,7 @@ RUNNING 心跳过期 ──▶ INTERRUPTED（可重试，保留旧 attempt 步�
 | 2 | COLLECT | `core.collector.collect_repository` | 窗口内 Issue/PR 基础数据；绑定 CollectionRun 身份并持久化（见第 5 节），续采用同一运行与原参数，尊重 checkpoint |
 | 3 | EVIDENCE | `core.evidence_collect.ClosingEvidenceCollector` | GraphQL 直接关闭证据；记录三源可用性，不完整不伪装完整 |
 | 4 | FREEZE | `core.collection_manifest` / `core.evidence_manifest` | 回执与证据清单分别生成、校验、存摘要；冻结 `anchor_sha` 写入上下文 |
-| 5 | TRACE | `core.trace_*`（TraceContext 准入→build→landings→grades→export） | TraceContext 显式接收冻结 anchor；上游冻结版本与锚点传入；已有 SUCCESS 保持只读：产物完好直接复用，产物损坏/目录丢失仅从冻结 DB 只读重导出（F08.3 FIX-15） |
+| 5 | TRACE | `core.trace_*`（TraceContext 准入→build→landings→grades→export） | TraceContext 显式接收冻结 anchor；上游冻结版本与锚点传入；已有 SUCCESS 保持只读：产物完好直接复用，产物损坏/目录丢失仅从冻结 DB 只读重导出 |
 | 6 | CHANGES | `core.change_input` / `core.change_metrics` / `core.change_report` | 绑定明确 trace_run；anchor 经 `trace_run.git_anchor` 贯穿；保留失败与排除列表、空样本 |
 | 7 | REPORT | `core.research_report.report` | 固定 F05 版本、参数与输出目录；资格原样传递，不提升 |
 | 8 | STAGE_SNAPSHOT | `analysis.services.snapshots` 登记服务（内部） | 把 trace/changes/research 受控产物复制登记为**暂存快照**（见第 4 节），得 `snapshot_id` 供 HISTORY/VALIDATE/PUBLISH |
@@ -85,7 +85,7 @@ RUNNING 心跳过期 ──▶ INTERRUPTED（可重试，保留旧 attempt 步�
 - 适配器只从**执行上下文**（ctx.upstream_ids / ctx.extra）取 run_id 与产物目录，
   绝不从 `job.spec` 读；`job.spec` 仅保留提交时的规范参数。
 
-## 4. 暂存快照与转正语义（FIX-01）
+## 4. 暂存快照与转正语义
 
 ### 4.1 登记（STAGE_SNAPSHOT）
 
@@ -117,7 +117,7 @@ RUNNING 心跳过期 ──▶ INTERRUPTED（可重试，保留旧 attempt 步�
   分页切片与 total 对齐；`get_snapshot / get_rows / get_report / compare_snapshots`
   走同一谓词。
 
-## 5. CollectionRun 绑定隔离（FIX-03 / FIX-09）
+## 5. CollectionRun 绑定隔离
 
 - 首次 COLLECT 经共享工厂 `analysis/services/collection_runs.create_collection_run`
   创建 CollectionRun：Repository 身份规整为小写 slug、Profile/窗口校验，初始化
@@ -140,7 +140,7 @@ RUNNING 心跳过期 ──▶ INTERRUPTED（可重试，保留旧 attempt 步�
 - 可恢复复用的采集运行状态：`PENDING / RUNNING / WAITING_RATE_LIMIT / PAUSED /
   PARTIAL / SUCCESS`；`FAILED / CANCELLED` 为终止态，绑定到此运行不可恢复。
 
-## 6. 上下文持久化与跨进程恢复（FIX-04）
+## 6. 上下文持久化与跨进程恢复
 
 ### 6.1 持久化载体
 
@@ -177,7 +177,7 @@ RUNNING 心跳过期 ──▶ INTERRUPTED（可重试，保留旧 attempt 步�
 - 测试内租约默认 120 秒；测试环境可设 `PYREPO_JOB_LEASE_SECONDS=1` 让过期租约
   即时回收，避免恢复步骤被未过期租约挡住。
 
-### 6.3 未预期异常落 FAILED 终态（FIX-12）
+### 6.3 未预期异常落 FAILED 终态
 
 - 除 `StageFailure` 外，阶段执行期间的任意异常（RuntimeError/TypeError/DB 错误等）
   由 `execute_job` 兜底捕获：当前步骤置 FAILED、`error_code="UNEXPECTED_ERROR"`；
@@ -186,12 +186,12 @@ RUNNING 心跳过期 ──▶ INTERRUPTED（可重试，保留旧 attempt 步�
 - 循环外/收尾阶段的意外异常由外层 try 兜底，同样落 FAILED；异常不抛给 worker，
   worker 继续处理下一个任务。
 
-### 6.4 心跳续租与租约保护（FIX-13 / F08.3 BUG-02）
+### 6.4 心跳续租与租约保护
 
 - 阶段执行期间由后台 `_LeaseKeeper` 线程按 `PYREPO_JOB_HEARTBEAT_SECONDS` 周期
   条件续租：仅当 `state="RUNNING" AND lease_owner=<自己>` 时刷新心跳；影响 0 行
   视为租约丢失。线程内独立关闭旧连接，异常不影响主线程。
-- **以实际租约持有关系判断写入权限（F08.3 FIX-16）**：每次领取用
+- **以实际租约持有关系判断写入权限**：每次领取用
   `new_lease_token()` 生成独立令牌存入既有 `lease_owner` 字段（不新增字段/迁移）；
   `execute_job` 先通过 `_acquire_execution_lease` 原子取得/确认租约，再按
   `owner` 校验各阶段。旧实现 `claimed = job.state in ("QUEUED","WAITING_RATE_LIMIT")`
@@ -211,10 +211,10 @@ RUNNING 心跳过期 ──▶ INTERRUPTED（可重试，保留旧 attempt 步�
   1 行才把 RUNNING 步骤标 INTERRUPTED，避免覆盖刚续租任务）；心跳新鲜的不被误杀；
   `claim_next` 仍不可领取 RUNNING 任务。
 
-### 6.5 TRACE 产物损坏/目录丢失只读重导出（F08.3 BUG-01 / FIX-15）
+### 6.5 TRACE 产物损坏/目录丢失只读重导出
 
 保留 F03 既有 `TraceRun` SUCCESS 只读保护（`TraceContext.begin` 对已有 SUCCESS 抛
-`[TRACE_RUN_READONLY]`，不取消）。恢复校验（FIX-10）发现 TRACE 产物摘要不一致或
+`[TRACE_RUN_READONLY]`，不取消）。恢复校验发现 TRACE 产物摘要不一致或
 目录丢失时，pipeline 不复用该步骤并路由到 `RealAdapter.run_trace`；真实业务路径
 （未注入离线 trace 协作者）检测到既有 SUCCESS `TraceRun` 后走
 `_reexport_trace_readonly`：
@@ -234,7 +234,7 @@ RUNNING 心跳过期 ──▶ INTERRUPTED（可重试，保留旧 attempt 步�
 - 重导出后扫描新目录，与原产物清单逐文件比对 `(bytes, sha256)`；不一致删除新目录
   并拒绝恢复；成功产物集合与摘要来源与原始一次性导出一致。
 
-### 6.6 HISTORY 最终发布租约保护（F08.4 BUG-03）
+### 6.6 HISTORY 最终发布租约保护
 
 - `analysis.services.history.generate_history(..., lease_guard=None)` 将历史分析
   计算与最终发布分离：先完成 Git 历史遍历、指标计算与 CSV/JSON 生成到 staging；
@@ -246,10 +246,10 @@ RUNNING 心跳过期 ──▶ INTERRUPTED（可重试，保留旧 attempt 步�
   `history_*` Artifact、不写发布状态**；adapter 转为 `StageFailure("LEASE_LOST")`，
   pipeline 立即停止，不覆盖新 Worker 的 `RUNNING`/`lease_owner`。
 - 租约仍属于自己时，`next_revision` 与 `publish_section`（5 条历史 Artifact）在
-  同一事务内完成；其他阶段 Artifact 登记仍由 FIX-16 的 `_register_provisional` /
+  同一事务内完成；其他阶段 Artifact 登记仍由 的 `_register_provisional` /
   `run_publish` 租约守卫覆盖。
 
-## 7. anchor 全流程贯穿（FIX-05）
+## 7. anchor 全流程贯穿
 
 - FREEZE：冻结 `anchor_sha` 写入 `ctx.extra["anchor_sha"]`，贯穿后续所有阶段。
 - TRACE：构造 `TraceContext` 时显式传 `git_anchor`；不从新 HEAD 反推。
@@ -340,7 +340,7 @@ python manage.py verify_bundle var/exports/demo.zip --recompute
 `BundleVerifyError("STATISTICS_MISMATCH", 字段 + 两值)`，命令退出 1 并打印
 `[STATISTICS_MISMATCH]`。
 
-### 9.3 独立复算的六项口径（FIX-06）
+### 9.3 独立复算的六项口径
 
 复算直接读取包内 CSV/JSON，不重写判定公式；列名与 F03/F04/F05/F06 夹具对齐。
 
@@ -377,7 +377,7 @@ python manage.py verify_bundle var/exports/demo.zip --recompute
 anchor `e347fb5e93b91f7cf63a575f595f33db8d90fe20`）：
 
 - 严格 Bug：`numerator=5 / denominator=143 / value=3.50`（PR [721, 758, 763, 780, 995]），
-  与 F06 FIX-02 严格主指标一致。
+  与 F06 严格主指标一致。
 - totals：143 commits / 488 touches / 6213 added / 6022 deleted / 12235 churn，
   与 history.json 一致；RQ1 8/32=0.25，RQ3 n_pairs=9。
 - 旧 manifest 的 Bug 指标 `value=7.0`（10/143，关键词回退混合口径）触发
@@ -470,9 +470,9 @@ comparison/          跨仓比较产物（若快照登记过）
 | `EXPORT_INPUT_MISSING` | EXPORT 缺少快照 ID | 500 |
 | `EVIDENCE_INPUT_MISSING` | EVIDENCE 缺少上游采集运行 ID | 500 |
 | `STAGE_UNKNOWN` | 适配器收到未知阶段名 | 500 |
-| `PREPARE_FAILED` / `COLLECT_FAILED` / `TRACE_INPUT` / `CHANGE_INPUT` / `REPORT_INPUT` | 阶段失败（脱敏）；F08.3 中 TRACE 只读重导出检测到冻结输入漂移或重导出产物清单不一致时也以 `TRACE_INPUT` 拒绝恢复 | 500 |
-| `LEASE_LOST` | 租约被回收/其他 Worker 接管，旧 Worker 立即停止，不写步骤/终态、不发布快照、不登记 bundle/Artifact（FIX-16）；F08.4 起 HISTORY 最终发布事务内复核租约，失租则放弃登记 `history_*` 产物（内部错误码） | —（不外露） |
-| `UNEXPECTED_ERROR` | 阶段执行期间未预期异常（非 StageFailure）由 `execute_job` 兜底落 FAILED（FIX-12，任务 `error_code`） | 500 |
+| `PREPARE_FAILED` / `COLLECT_FAILED` / `TRACE_INPUT` / `CHANGE_INPUT` / `REPORT_INPUT` | 阶段失败（脱敏）；F08 中 TRACE 只读重导出检测到冻结输入漂移或重导出产物清单不一致时也以 `TRACE_INPUT` 拒绝恢复 | 500 |
+| `LEASE_LOST` | 租约被回收/其他 Worker 接管，旧 Worker 立即停止，不写步骤/终态、不发布快照、不登记 bundle/Artifact；F08 起 HISTORY 最终发布事务内复核租约，失租则放弃登记 `history_*` 产物（内部错误码） | —（不外露） |
+| `UNEXPECTED_ERROR` | 阶段执行期间未预期异常（非 StageFailure）由 `execute_job` 兜底落 FAILED（任务 `error_code`） | 500 |
 | `TARGET_EXISTS` | 导出目标已存在，拒绝覆盖 | 409 |
 | `MANIFEST_MISSING` / `MANIFEST_INVALID` / `MANIFEST_SCHEMA` | 包清单缺失/非法/版本不符 | 1（校验） |
 | `ABSOLUTE_PATH` / `PATH_TRAVERSAL` / `DUPLICATE_ENTRY` / `SYMLINK_ENTRY` | 包条目路径/结构非法 | 1 |
@@ -495,7 +495,7 @@ comparison/          跨仓比较产物（若快照登记过）
 | `PYREPO_JOB_HEARTBEAT_SECONDS` / `PYREPO_JOB_LEASE_SECONDS` | 心跳/租约秒数（测试可调小） |
 | `PYREPO_FAIL_AFTER_STAGE` | 跨进程测试故障钩子；生产不设置 |
 
-### 12.2 离线适配器边界注入（FIX-07）
+### 12.2 离线适配器边界注入
 
 - `RealAdapter` 构造函数可注入边界协作者，默认即现有真实 core 实现，无参
   `RealAdapter()` 行为不变。注入槽位：`fetch_repo / collect_repo / evidence_client /
@@ -517,9 +517,9 @@ comparison/          跨仓比较产物（若快照登记过）
 - 离线替身复用 F01–F05 既有 core 判定口径与夹具，不重写公式；TraceRun/
   ChangeAnalysisRun 自然键唯一约束下 get_or_create 复用而非 create。
 
-### 12.2.1 FIX-11 真实业务离线集成（`tests/test_f08_integration_real.py`）
+### 12.2.1 真实业务离线集成（`tests/test_f08_integration_real.py`）
 
-与 12.2 的"离线协作者"不同，FIX-11 用例**不注入任何业务协作者**，只替换两处外部边界：
+与 12.2 的"离线协作者"不同，用例**不注入任何业务协作者**，只替换两处外部边界：
 
 - `github_client`：替代 GitHub HTTP（REST/GraphQL），返回固定的离线 JSON 响应
   （仓库/Issue/PR/时间线/PR Commits/Compare/GraphQL merge SHA 与三路关闭证据）；
@@ -530,10 +530,10 @@ comparison/          跨仓比较产物（若快照登记过）
 _trace_context_factory / _trace_actions / _change_actions / _report_runner /
 _history_fn` 全部为默认（None / 空），随后经 `pipeline.execute_job` 跑完 11 阶段并断言：
 
-1. F02 真实采集器 + F02.2 真实 `ClosingEvidenceCollector`：`CollectionRun=SUCCESS`、
+1. F02 真实采集器 + F02 真实 `ClosingEvidenceCollector`：`CollectionRun=SUCCESS`、
    四项 coverage 全 true、merge SHA/声明提交数/Compare 完整、3 条可用 GraphQL 关闭证据、
    审计页原始响应 `raw_payloads.verify` 全部可回放；
-2. 共享 CollectionRun 工厂/回执序列化（FIX-08/FIX-09）：`protocol_hash =
+2. 共享 CollectionRun 工厂/回执序列化：`protocol_hash =
    _protocol_hash()`，`run_freeze` 写盘字节即摘要输入字节；
 3. F03 真实关联：`TraceRun=SUCCESS`、`IssuePREdge` 为 A 级 `BUG_FIX`、
    `Landing` 为 `MERGE`/`CONFIRMED` 且 `landed_commits=[merge_sha]`；
@@ -547,30 +547,30 @@ _history_fn` 全部为默认（None / 空），随后经 `pipeline.execute_job` 
 8. 独立 `EXPORT` 任务用无参 `RealAdapter()` 构建 bundle，`verify_bundle --recompute`
    退出 0，独立复算 `history_totals.commits=2`、`bugs=1/2=50.0`，与 manifest 一致。
 
-> FIX-11 实测暴露并顺带修复一处真实缺陷：真实 F02 回执快照包含 `window/started_at`
+> 实测暴露并顺带修复一处真实缺陷：真实 F02 回执快照包含 `window/started_at`
 > 等 `datetime`，`run_freeze` 将其原样放入 `StageResult.outputs` 导致步骤上下文写入
 > JSONField 时报 `TypeError: Object of type datetime is not JSON serializable`；现对
 > `receipt_public` 按回执序列化同一 `default=str` 口径做 JSON 归一化后再持久化。
 
-### 12.2.2 F08.3 异常恢复专项（FIX-15 / FIX-16，`tests/test_f08_recovery.py`）
+### 12.2.2 异常恢复专项（`tests/test_f08_recovery.py`）
 
-- **FIX-15（BUG-01，TRACE 产物损坏/目录丢失恢复）**：真实业务离线集成环境（仅替换
+- **TRACE 产物损坏/目录丢失恢复**：真实业务离线集成环境（仅替换
   GitHub HTTP 与远端 Git 边界）先跑到 TRACE SUCCESS 并在 CHANGES 阶段中断，随后：
-  TEST-01 修改 `edges.csv` 内容、TEST-02 删除整个 TRACE 目录、漂移用例改写冻结
+  修改 `edges.csv` 内容、删除整个 TRACE 目录、漂移用例改写冻结
   `IssueSnapshot.title` 后分别 `jobs.retry` 重试。前两者断言恢复成功、仅 1 条
   `TraceRun`、无第二条记录、新目录文件清单与原始清单逐文件 `(bytes, sha256)` 完全
   一致、CSV 内容恢复为原始字节、最终快照已发布且网关可见；漂移用例断言任务
   `FAILED / TRACE_INPUT`，错误含“漂移/拒绝恢复”，`TraceRun` 保持唯一且 SUCCESS，
   不产生快照。
-- **FIX-16（BUG-02，租约接管后旧 Worker 禁止写入）**：真实 `claim_next` 领取 →
-  `execute_job` 全路径测试：TEST-03 在 TRACE 阶段执行后把租约经
+- **租约接管后旧 Worker 禁止写入**：真实 `claim_next` 领取 →
+  `execute_job` 全路径测试：在 TRACE 阶段执行后把租约经
   `recover_interrupted → jobs.retry → claim_next("worker-b#lease")` 转移给 B，A 返回
   后 DB 保持 B 的 `RUNNING`/`lease_owner`，不写 SUCCESS、不推进后续阶段；补充 A
-  抛 `StageFailure` 也不写 FAILED（步骤保持 `INTERRUPTED`）。TEST-04 在 PUBLISH 前
+  抛 `StageFailure` 也不写 FAILED（步骤保持 `INTERRUPTED`）。在 PUBLISH 前
   转移租约，断言不产生 `snapshot_published` 回执、快照仍 provisional、网关不可见；
   另补 EXPORT 后租约失效不登记 bundle Artifact、不落 SUCCESS。
 
-### 12.2.3 F08.4 历史发布租约保护（BUG-03，`tests/test_f08_recovery.py`）
+### 12.2.3 历史发布租约保护（`tests/test_f08_recovery.py`）
 
 `test_history_mid_takeover_blocks_artifact_publish` 在真实业务离线集成环境中：
 Worker A `claim_next` 领取后执行 ANALYZE 到 HISTORY；通过 monkeypatch 真实
@@ -593,8 +593,8 @@ Worker HISTORY 登记成功的对照路径）。
 | `test_f08_commands.py` | pipeline_worker/export/verify_bundle 命令 |
 | `test_f08_e2e.py` | 离线全链路发布可见、暂存隐藏、窗口隔离、推进 HEAD 锚点不变、子进程中断-恢复、全复用不重复 bundle、篡改 trace 摘要触发重跑 |
 | `test_f08_fixes.py` | 共享回执序列化、CollectionRun 工厂/恢复校验、产物清单逐项校验（改内容/删文件/多文件）、未预期异常落 FAILED、心跳续租与租约丢失检测 |
-| `test_f08_integration_real.py` | FIX-11：仅替换 GitHub HTTP 与远端 Git 边界的真实业务 11 阶段全链路（真实 F02/F03/F04/F05/F06 + 暂存发布 + 独立 EXPORT + `verify_bundle --recompute`） |
-| `test_f08_recovery.py` | F08.3/F08.4：TEST-01 真实产物改内容只读重导出、TEST-02 TRACE 目录丢失重建、冻结输入漂移拒绝；TEST-03 租约抢占后旧 Worker 不写 SUCCESS/FAILED、TEST-04 PUBLISH 前失租约不发布、EXPORT 失租约不登记 bundle；HISTORY 分析中租约被接管不登记 history_* 产物（8 例） |
+| `test_f08_integration_real.py` | ：仅替换 GitHub HTTP 与远端 Git 边界的真实业务 11 阶段全链路（真实 F02/F03/F04/F05/F06 + 暂存发布 + 独立 EXPORT + `verify_bundle --recompute`） |
+| `test_f08_recovery.py` | F08： 真实产物改内容只读重导出、TRACE 目录丢失重建、冻结输入漂移拒绝；租约抢占后旧 Worker 不写 SUCCESS/FAILED、PUBLISH 前失租约不发布、EXPORT 失租约不登记 bundle；HISTORY 分析中租约被接管不登记 history_* 产物（8 例） |
 
 ### 12.4 回归命令与结果（本轮）
 
@@ -622,13 +622,13 @@ Worker HISTORY 登记成功的对照路径）。
 | `test_f08_commands.py` | 3 | — |
 | `test_f08_e2e.py` | 7 | — |
 | `test_f08_fixes.py` | 7 | — |
-| `test_f08_integration_real.py` | 1 | FIX-11 真实业务离线集成；独立运行 11.65s |
-| `test_f08_recovery.py` | 8 | F08.3/F08.4 BUG-01/02/03 + 漂移拒绝；独立运行 21.73s（含 integration_real 共 9 例） |
+| `test_f08_integration_real.py` | 1 | 真实业务离线集成；独立运行 11.65s |
+| `test_f08_recovery.py` | 8 | F08 + 漂移拒绝；独立运行 21.73s（含 integration_real 共 9 例） |
 | **F08 合计** | **101** | 与 C0 合并门禁 73.76s |
 | `test_c0_contracts.py` | 29 | 与 F08 合并门禁 73.76s |
 | **F08+C0 门禁** | **130 passed, 1 warning** | 73.76s（复跑确认，忽略上次离线不完整日志） |
 | F02–F07 回归 | 480 passed（F02–F03 255 passed, 3 deselected，89.27s；F04–F07 225 passed，103.55s） | 分两批前台执行，合计 192.82s |
-| **全量回归** | **643 passed, 3 deselected, 1 warning** | 305.37s（含新增 F08.4 历史租约用例，共 8 例 recovery） |
+| **全量回归** | **643 passed, 3 deselected, 1 warning** | 305.37s（含新增 F08 历史租约用例，共 8 例 recovery） |
 
 `manage.py check`：System check identified no issues（0 silenced）。
 `makemigrations --check --dry-run`：No changes detected。
@@ -638,10 +638,10 @@ Worker HISTORY 登记成功的对照路径）。
 
 | 交接项 | 覆盖 |
 |---|---|
-| J01 快照登记对账 | REGISTER 对接 `snapshots` 服务；既有目录只读，错误 ID/摘要/混搭目录拒绝（见 C0/F08.1 测试） |
+| J01 快照登记对账 | REGISTER 对接 `snapshots` 服务；既有目录只读，错误 ID/摘要/混搭目录拒绝（见 C0/F08 测试） |
 | J02 采集证据可复现 | COLLECT/EVIDENCE/FREEZE 阶段适配既有核心函数；限流分类 `RATE_LIMITED` |
 | J03 追踪-变更-报告链路 | TRACE/CHANGES/REPORT 阶段复用 `core.trace_*` / `core.change_*` / `core.research_report` |
-| J04 历史版本可回放 | HISTORY 延迟调用 F06 真实 `generate_history`；已由 Run7 副本独立 HISTORY 任务（143 commits、严格 Bug 5/143=3.50）与 FIX-11 真实业务集成（2 commits、1/2=50.0）验证；EXPORT 用快照产物 + history 区块真实跑通 |
+| J04 历史版本可回放 | HISTORY 延迟调用 F06 真实 `generate_history`；已由 Run7 副本独立 HISTORY 任务（143 commits、严格 Bug 5/143=3.50）与 真实业务集成（2 commits、1/2=50.0）验证；EXPORT 用快照产物 + history 区块真实跑通 |
 | J05 比较一致性 | comparison 区块按登记产物副本入包，列参与快照与协议 |
 | J06 交付包可离线复算 | `verify_bundle` 流式校验；`--recompute` / `recompute_summary` 六项独立复算与 STATISTICS_MISMATCH |
 | J07 任务轮询与接口 | jobs 字段与 FakeGateway 对齐；gateway 信封 `{"schema":"gateway-1","data":...}` 包裹 |
@@ -650,8 +650,8 @@ Worker HISTORY 登记成功的对照路径）。
 
 - **真实联网全链路未测**：在线 ANALYZE（PREPARE→REPORT）的真实 GitHub Token 联网回放
   仍需在具备 Token 的环境补测。离线侧分两层验证：
-  (a) FIX-11 `tests/test_f08_integration_real.py` **仅替换 GitHub HTTP 与远端 Git 两个外部边界**，
-  真实 F02 采集器 + F02.2 ClosingEvidenceCollector + 共享回执 + 真实 F03/F04/F05/F06 core 业务
+  (a) `tests/test_f08_integration_real.py` **仅替换 GitHub HTTP 与远端 Git 两个外部边界**，
+  真实 F02 采集器 + F02 ClosingEvidenceCollector + 共享回执 + 真实 F03/F04/F05/F06 core 业务
   贯穿 11 阶段，并完成暂存转正、独立 EXPORT 与 `verify_bundle --recompute`；
   (b) F07 离线演示与 e2e 仍使用离线协作者（夹具产物 + `offline_generate_history`）。
   两层测试内的 git 仓库都是本地临时仓库，不代表远端仓库状态；真实 GitHub 限流/重试的
@@ -670,15 +670,15 @@ Worker HISTORY 登记成功的对照路径）。
 - 既有快照目录（默认 `var/snapshots` 及 `var/tmp` 下历史验收副本）属既有数据，
   不得删除；F08 测试把 `PYREPO_SNAPSHOT_DIR` / `PYREPO_WORKSPACE_DIR` 重定向到
   `tmp_path`，运行前后不得在配置的快照根目录新增 UUID 目录。
-- **F08.3 恢复边界**：TRACE 损坏恢复只从已冻结 DB 记录 + 本地 git 仓库只读重导出，
+- **F08 恢复边界**：TRACE 损坏恢复只从已冻结 DB 记录 + 本地 git 仓库只读重导出，
   不修复被篡改的旧目录（旧目录原样保留，新目录接管上下文）；若冻结输入漂移（如
   DB 已冻结快照表被改写），系统拒绝恢复并要求新建任务，不自动“修复”数据库。
-- **F08.3 租约边界**：租约令牌沿用 `lease_owner` 字段存储，每次领取生成
+- **F08 租约边界**：租约令牌沿用 `lease_owner` 字段存储，每次领取生成
   `<前缀>#<12位随机>`；单机 SQLite 下的条件 UPDATE 依赖数据库串行写，未覆盖多主机
   分布式锁/时钟漂移场景；租约被接管后旧 Worker 在下一个检查点（阶段结束、写库前、
   发布/登记前）立即停止，若外部协作者正在执行不可中断的长操作，其副作用可能延后
   到返回后才被拒绝，但不会写入任何 DB 状态或登记产物。
-- **F08.4 HISTORY 租约边界**：历史分析期间租约丢失时，旧 Worker 可能已把 staging
+- **F08 HISTORY 租约边界**：历史分析期间租约丢失时，旧 Worker 可能已把 staging
   临时文件写到本地，但在最终发布事务内校验失败后立即清理且不登记任何 Artifact；
   若旧 Worker 在租约丢失前已完成发布，则 B 重试复用相同输入摘要的既有历史版本，
   不重复登记。单机 SQLite 事务串行写语义，不覆盖多主机分布式锁。

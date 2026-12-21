@@ -2,7 +2,7 @@
 
 用法：
     python scripts/build_release.py                                  # 打包当前工作区 -> dist/<version>/
-    python scripts/build_release.py --version v3.0.0
+    python scripts/build_release.py --version v3.1.0
     python scripts/build_release.py --source <解包目录> --out <目录>  # 从已解包源码重建
     python scripts/build_release.py --no-reproduce                   # 跳过重复构建一致性检查
 
@@ -108,7 +108,7 @@ def build(source: Path, version: str, out_dir: Path, *, reproduce: bool = True) 
         "id": "BUILD-AUDIT",
         "name": "发布白名单源码审计",
         "status": "PASS",
-        "expected": "必需文件/迁移 0001–0011/五套夹具齐全，无疑似凭据与本机绝对路径",
+        "expected": "必需文件/迁移 0001–0012/五套夹具齐全，无疑似凭据与本机绝对路径",
         "actual": f"纳入 {manifest['file_count']} 个文件；阻断项 0",
     }]
 

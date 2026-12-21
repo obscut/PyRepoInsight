@@ -369,7 +369,8 @@ def test_compare_compatible_and_incompatible(fake_gateway):
 def test_list_and_open_artifact(backend):
     sid = _snap_id(backend, "fixture/alpha")
     listing = C.ok(backend.list_artifacts(sid))["data"]
-    assert listing["total"] == 19
+    # F12：fixture normal 追加 cases.json（cases_summary），产物总数 19 → 20
+    assert listing["total"] == 20
     kinds = [a["kind"] for a in listing["items"]]
     assert kinds[0] == "trace_edges"
     assert set(kinds) == {
@@ -378,7 +379,7 @@ def test_list_and_open_artifact(backend):
         "research_summary", "research_pr_samples", "research_file_metrics",
         "research_function_pairs", "research_rq1_issues", "research_group_summary",
         "history_summary", "history_commits", "history_touches",
-        "history_months", "history_hotspots"}
+        "history_months", "history_hotspots", "cases_summary"}
     summary = next(a for a in listing["items"] if a["kind"] == "trace_summary")
     assert summary["schema"] == "F03-summary-1"
     assert summary["bytes"] > 0 and len(summary["sha256"]) == 64

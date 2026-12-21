@@ -24,7 +24,20 @@ from pathlib import Path
 
 from analysis.models import ChangeAnalysisRun, ChangeSet, FileChange, FunctionChange
 
-SUMMARY_SCHEMA = "F04-summary-2"
+SUMMARY_SCHEMA = "F04-summary-3"
+
+
+def _iso_utc(value) -> str | None:
+    """UTC ISO-8601（Z 后缀）；None 保持 None，不补值。"""
+    if value is None:
+        return None
+    from datetime import timezone
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    value = value.astimezone(timezone.utc)
+    if value.microsecond:
+        return value.strftime("%Y-%m-%dT%H:%M:%S.%f").rstrip("0").rstrip(".") + "Z"
+    return value.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 CHANGESET_COLUMNS = [
     "pr", "issue_numbers", "base_sha", "head_sha", "merge_strategy",
@@ -236,8 +249,11 @@ def build_summary(change_run: ChangeAnalysisRun, changesets, files, functions,
 
     return {
         "schema": SUMMARY_SCHEMA,
+        "change_run": change_run.id,
         "trace_run": trace_run.id,
         "collection_run": trace_run.collection_run_id,
+        "window_start": _iso_utc(trace_run.collection_run.window_start),
+        "window_end": _iso_utc(trace_run.collection_run.window_end),
         "repository": trace_run.collection_run.repository.slug,
         "rule_version": change_run.rule_version,
         "f03_rule_version": trace_run.rule_version,

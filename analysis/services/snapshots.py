@@ -36,7 +36,7 @@ from analysis.services import contracts as C
 from analysis.services import storage
 from analysis.services.readers import read_csv, read_json
 
-SNAPSHOT_SECTIONS = ("trace", "changes", "research", "history")
+SNAPSHOT_SECTIONS = ("trace", "changes", "research", "history", "cases")
 
 
 class SnapshotRegistrationError(Exception):
@@ -302,7 +302,8 @@ def register_from_fixture(name_or_path: str,
     changes_plan = _plan_section_files(base / "changes", "changes", optional=True)
     research_plan = _plan_section_files(base / "research", "research", optional=True)
     history_plan = _plan_section_files(base / "history", "history", optional=True)
-    plans = trace_plan + changes_plan + research_plan + history_plan
+    cases_plan = _plan_section_files(base / "cases", "cases", optional=True)
+    plans = trace_plan + changes_plan + research_plan + history_plan + cases_plan
     if not plans:
         _fail("EMPTY_FIXTURE", "夹具不含任何区块产物", field="fixture")
 
@@ -345,6 +346,8 @@ def register_from_fixture(name_or_path: str,
         if (hw.get("start"), hw.get("end")) != (
                 C.iso_utc(window_start), C.iso_utc(window_end)):
             _fail("INVALID_HISTORY", "history.json window 与快照不一致", field="history")
+    if cases_plan:
+        _validate_fixture_cases_consistency(base / "cases", expected)
 
     versions = dict(meta.get("versions") or {})
     if trace_summary:
@@ -440,6 +443,39 @@ def _validate_fixture_research_consistency(research_dir: Path, summary: dict) ->
         _fail("FIXTURE_INCONSISTENT", "group_summary.csv 不得为空", field="research")
 
 
+def _validate_fixture_cases_consistency(cases_dir: Path, expected: dict) -> None:
+    """F12 案例区块夹具校验：schema、仓库、锚点、case_id 唯一与最小字段（docs/F12-F13-cases-contract.md）。"""
+    try:
+        doc = read_json(cases_dir / "cases.json")
+    except (OSError, ValueError) as exc:
+        _fail("INVALID_ARTIFACT", f"cases/cases.json 不是合法 JSON：{exc}", field="cases")
+    if doc.get("schema") != C.CASES_SCHEMA:
+        _fail("INVALID_CASES",
+              f"cases.json schema 必须为 {C.CASES_SCHEMA}", field="cases")
+    if doc.get("repo") != expected.get("repository"):
+        _fail("REPOSITORY_MISMATCH", "cases.json repo 与快照仓库不一致", field="cases")
+    anchor = (expected.get("git_anchor_sha") or "").lower()
+    got_anchor = str(doc.get("anchor_sha") or "").lower()
+    if anchor and got_anchor != anchor:
+        _fail("ANCHOR_MISMATCH", "cases.json anchor_sha 与快照锚点不一致", field="cases")
+    cases = doc.get("cases")
+    if not isinstance(cases, list) or not cases:
+        _fail("INVALID_CASES", "cases.json 必须包含非空 cases 列表", field="cases")
+    seen = set()
+    for item in cases:
+        if not isinstance(item, dict):
+            _fail("INVALID_CASES", "cases 条目必须为对象", field="cases")
+        cid = item.get("case_id")
+        if not isinstance(cid, str) or not cid.strip():
+            _fail("INVALID_CASES", "案例缺少 case_id", field="cases")
+        if cid in seen:
+            _fail("INVALID_CASES", f"case_id 重复：{cid}", field="cases")
+        seen.add(cid)
+        if not isinstance(item.get("files"), list) or not isinstance(
+                item.get("summary"), dict):
+            _fail("INVALID_CASES", f"案例 {cid} 缺少 files/summary", field="cases")
+
+
 # ----------------------------------------------------------------------
 # 真实运行登记
 # ----------------------------------------------------------------------
@@ -492,6 +528,10 @@ def _validate_change_summary(summary: dict, trace_summary: dict, expected: dict,
     if not str(summary.get("schema") or "").startswith("F04-summary-"):
         _fail("INVALID_CHANGE_SUMMARY", "F04 summary schema 不符合 F04-summary-*",
               field="changes")
+    if summary.get("change_run") not in (None, expected.get("change_run")):
+        _fail("CHANGE_RUN_MISMATCH",
+              f"F04 summary change_run={summary.get('change_run')} 与所选 "
+              f"change_run={expected.get('change_run')} 不一致", field="changes")
     if summary.get("trace_run") != expected.get("trace_run"):
         _fail("TRACE_RUN_MISMATCH", "F04 summary trace_run 与快照不一致", field="changes")
     if summary.get("collection_run") != expected.get("collection_run"):

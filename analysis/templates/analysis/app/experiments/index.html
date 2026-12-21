@@ -1,0 +1,36 @@
+{% extends "analysis/app/base.html" %}
+{% block title %}实验中心 · PyRepoInsight{% endblock %}
+{% block content %}
+
+<section class="card">
+  <h2>实验中心（只读）</h2>
+  <p class="hint">页面仅读取离线实验产物 JSON；不执行代码、不调用子进程、不发起网络请求、不提供在线重放入口。重放命令以纯文本展示，需在仓库根目录由人工核对后执行。</p>
+</section>
+
+{% if available %}
+{% if sample_mode %}
+<div class="exp-sample-note">
+  <h3>当前展示内置示例数据</h3>
+  <p>下列产物随源码包携带，为教学示例（FIXTURE），非真实实验记录。将正式产物放入配置目录（或执行 <code>python manage.py experiments_setup --source &lt;外部目录&gt;</code> 导入）后，示例将自动不再展示。</p>
+</div>
+{% endif %}
+{% include "analysis/app/experiments/_list.html" %}
+{% for view in experiments %}
+{% include "analysis/app/experiments/_properties.html" %}
+{% include "analysis/app/experiments/_dynamic.html" %}
+{% include "analysis/app/experiments/_records.html" %}
+{% endfor %}
+{% else %}
+<div class="empty">
+  <h3>暂无实验产物</h3>
+  <p>当前配置目录尚未放入实验产物，也未找到随包携带的内置示例。按下列任一方式加载后刷新本页即可：</p>
+  <ol class="exp-guidance">
+    <li><strong>放置目录：</strong>在实验产物目录下为每个实验新建一个子目录，放入 <code>experiment.json</code>（必需）；可选 <code>coverage.json</code>、<code>trace.json</code>、<code>replay_commands.txt</code>。默认目录为 <code>var/extensions/experiments/&lt;实验标识&gt;/</code>。</li>
+    <li><strong>一条命令加载内置示例：</strong>在源码包根目录执行 <code>python manage.py experiments_setup</code>（Windows 可用 <code>.venv\Scripts\python.exe manage.py experiments_setup</code>）；从外部目录导入已有离线产物：<code>python manage.py experiments_setup --source &lt;外部目录&gt;</code>。</li>
+    <li><strong>指定外部目录：</strong>设置环境变量 <code>PYREPO_EXPERIMENT_DIR</code> 指向存放实验产物的目录，重启服务后生效。</li>
+  </ol>
+  <p class="hint">实验中心为只读视图：页面不执行代码、不接收上传；上述命令仅复制或指向离线产物，不运行实验。</p>
+</div>
+{% endif %}
+
+{% endblock %}

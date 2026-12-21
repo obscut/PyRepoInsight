@@ -17,10 +17,10 @@ from pathlib import Path
 
 RELEASE_SCHEMA = "release-manifest-1"
 MANIFEST_NAME = "RELEASE-MANIFEST.json"
-DEFAULT_VERSION = "v3.0.0"
+DEFAULT_VERSION = "v3.1.0"
 FIXED_ZIP_TIME = (2026, 1, 1, 0, 0, 0)  # 可复现打包：固定 ZIP 条目时间
 
-# 发布包内顶层目录名：PyRepoInsight-v3.0.0/
+# 发布包内顶层目录名：PyRepoInsight-v3.1.0/
 def package_prefix(version: str) -> str:
     return f"PyRepoInsight-{version}"
 
@@ -30,7 +30,8 @@ def package_prefix(version: str) -> str:
 # ----------------------------------------------------------------------
 # 根目录文件（精确匹配）
 INCLUDE_ROOT_FILES = (
-    "manage.py", "demo.py", "requirements.txt", "pytest.ini", "README.md",
+    "manage.py", "demo.py", "requirements.txt", "requirements-lab.txt",
+    "pytest.ini", "README.md",
     "CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES.md", ".gitignore", ".gitattributes",
 )
 
@@ -43,6 +44,12 @@ INCLUDE_DIRS = {
     "scripts": {".py", ".ps1"},
     "docs": {".md", ".png"},
     ".github": {".yml", ".yaml"},
+}
+
+# 路径前缀 -> 允许的后缀（仅纳入白名单子目录；F11 实验工具为可选独立依赖，默认关闭）
+# 注意：tools/ 下其余文件（如 sanitize_release_checks.py）不进入源码包。
+INCLUDE_PREFIX_DIRS = {
+    "tools/experiments": {".py", ".md", ".txt", ".json", ".jsonl", ".csv"},
 }
 
 # docs 下随开源仓库公开的 Markdown（其余为开发阶段文档，保留在本机、不进入发布包）
@@ -93,7 +100,7 @@ REQUIRED_FILES = (
 )
 # 迁移：0001 起必须连续覆盖到 REQUIRED_MIGRATION_MAX
 REQUIRED_MIGRATION_DIR = "analysis/migrations"
-REQUIRED_MIGRATION_MAX = 11
+REQUIRED_MIGRATION_MAX = 12
 # 五套离线夹具：每套必须含 snapshot.json
 REQUIRED_FIXTURES = ("normal", "normal-peer", "empty", "partial", "gamma")
 # 关键应用模板（其余模板按目录白名单纳入）
@@ -180,6 +187,10 @@ def _is_whitelisted(rel: str) -> bool:
         return False
     if len(parts) == 1:
         return name in INCLUDE_ROOT_FILES
+    for prefix, allowed_prefix in INCLUDE_PREFIX_DIRS.items():
+        if rel.startswith(prefix + "/"):
+            return suffix in allowed_prefix or (
+                suffix == "" and name in (".gitignore", ".gitattributes"))
     allowed = INCLUDE_DIRS.get(parts[0])
     if allowed is None:
         return False
@@ -215,7 +226,8 @@ def collect(root: Path) -> dict:
             if name in EXCLUDED_TOP_DIRS or name in EXCLUDED_DIR_NAMES:
                 excluded.append({"path": name + "/", "reason": "excluded_dir" if name not in EXCLUDED_TOP_DIRS else "runtime_dir"})
                 continue
-            if name in INCLUDE_DIRS or name == ".github":
+            if name in INCLUDE_DIRS or name == ".github" or any(
+                    prefix.split("/", 1)[0] == name for prefix in INCLUDE_PREFIX_DIRS):
                 for path in _walk_top(root, name):
                     rel = path.relative_to(root).as_posix()
                     parts = rel.split("/")

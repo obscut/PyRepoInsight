@@ -33,6 +33,26 @@ from analysis.models import IssuePREdge, Landing
 
 RULE_VERSION = "F03-eligibility-1"
 RESEARCH_CLASSIFICATIONS = ("BUG_FIX", "FEATURE")
+GRADE_ORDER = {"A": 0, "B": 1, "C": 2, "UNKNOWN": 3, "CONFLICT": 4}
+
+
+def is_research_edge(grade: str, revoked: bool,
+                     classification: str) -> bool:
+    """共享准入判定（F03 导出 / F04 输入 / F12 证据选择同源）：
+    仅 A 级、未撤销、分类明确（BUG_FIX/FEATURE）的边为有效研究关联。"""
+    return (grade == "A"
+            and not revoked
+            and classification in RESEARCH_CLASSIFICATIONS)
+
+
+def parse_revoked(value) -> bool:
+    """CSV/ORM 撤销标记统一解析：yes/true/1/y 为已撤销，其余为否。"""
+    if isinstance(value, bool):
+        return value
+    if value is None:
+        return False
+    text = str(value).strip().lower()
+    return text in ("yes", "true", "1", "y")
 
 
 @dataclass(frozen=True)
@@ -46,9 +66,7 @@ class EligibleEdge:
 
 
 def _base_ok(edge, landing) -> bool:
-    return (edge.grade == "A"
-            and not edge.revoked
-            and edge.classification in RESEARCH_CLASSIFICATIONS
+    return (is_research_edge(edge.grade, edge.revoked, edge.classification)
             and landing is not None
             and landing.scope_status == "CONFIRMED")
 

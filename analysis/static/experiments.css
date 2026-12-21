@@ -1,0 +1,102 @@
+/* PyRepoInsight D3 实验中心 · 本地样式（无外链资源） */
+/* 复用 app.css 的设计变量与卡片/徽章/表格样式；本文件仅补充实验区块组件。 */
+
+.exp-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+  margin: 0 0 18px;
+}
+
+.exp-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: 14px 16px;
+}
+.exp-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+.exp-title { font-weight: 600; }
+.exp-card-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.exp-section { margin-bottom: 18px; }
+
+.exp-prop {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: 14px 16px;
+  margin: 12px 0 0;
+}
+.exp-prop-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 6px; }
+.exp-prop-title { font-weight: 600; }
+.badge.label { color: var(--accent); background: var(--accent-soft); border-color: #c9e6d4; }
+
+.exp-runs { display: grid; gap: 12px; margin-top: 10px; }
+.exp-run {
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fcfdfc;
+}
+.exp-run-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+
+.exp-counter, .exp-replay { margin: 8px 0 0; }
+.exp-counter .k, .exp-replay .k, .exp-io .k {
+  color: var(--ink-soft);
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.exp-counter pre, .exp-replay pre, .exp-section pre {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #e6ece8;
+  border-radius: 8px;
+  background: #f7faf8;
+  overflow-x: auto;
+}
+.exp-counter code, .exp-replay code, .exp-section pre code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+  word-break: break-all;
+}
+
+.exp-io { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.exp-io code { word-break: break-all; }
+
+.exp-dyn { margin: 12px 0 0; }
+.exp-table-wrap table { white-space: normal; }
+.exp-table-wrap td code { word-break: break-all; }
+
+.exp-trace { margin-top: 10px; }
+.exp-trace p { margin: 4px 0; }
+
+.exp-sample-note {
+  border: 1px solid var(--accent-soft);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  padding: 12px 16px;
+  margin: 0 0 14px;
+}
+.exp-sample-note h3 { margin: 0 0 6px; }
+
+.exp-guidance { margin: 10px 0 0; padding-left: 1.2em; display: grid; gap: 10px; }
+.exp-guidance li { line-height: 1.65; }
+.exp-guidance code { word-break: break-all; }
+
+.exp-nav { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.exp-nav a {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+.exp-nav a:hover { text-decoration: none; background: var(--accent-soft); color: var(--accent); }
+
+/* 窄屏（390px 级）：对照两栏收拢单栏，表格横向滚动，避免溢出 */
+@media (max-width: 640px) {
+  .exp-list { grid-template-columns: 1fr; }
+  .exp-io { grid-template-columns: 1fr; }
+  .exp-nav { flex-direction: column; }
+  .exp-nav a { text-align: center; }
+  .exp-prop, .exp-run { padding: 10px 12px; }
+}

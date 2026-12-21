@@ -1,6 +1,6 @@
 # F09 快速使用手册（安装 · 启动 · 离线体验 · 排障）
 
-适用对象：只拿到源码包 `PyRepoInsight-v3.0.0-source.zip` 的使用者。
+适用对象：只拿到源码包 `PyRepoInsight-v3.1.0-source.zip` 的使用者。
 目标：在**没有开发库、没有 GitHub Token、没有外网**的情况下，独立完成安装、启动、
 浏览五套离线样例、双仓比较、提交数据导出并离线复算。
 
@@ -10,7 +10,7 @@
 
 | 项 | 要求 | 说明 |
 |---|---|---|
-| 操作系统 | Windows 10 / 11 | 已在本机验证；Linux/macOS 可运行 Python 部分，`.ps1` 脚本未验证 |
+| 操作系统 | Windows 10 / 11 | 已在 Windows 验证；Linux/macOS 可运行 Python 部分，`.ps1` 脚本未验证 |
 | PowerShell | Windows PowerShell 5.1 或 PowerShell 7（`pwsh`） | 脚本已按两者兼容编写 |
 | Python | 3.11+，**优先 3.13** | 已在 Python 3.13.15 / 3.13.16 验证；更低版本未验证 |
 | Git | 任意近版 Git（已验证 2.55） | 离线样例与历史功能需要 `git` 命令 |
@@ -160,19 +160,18 @@ $env:GITHUB_TOKEN = "<只读令牌>"     # 只读令牌；不要写入代码、�
 
 注意：
 
-- 真实联网全链路已在发布验收中实测通过（`v3.0.0` 的 L01）：在独立于开发库/演示库的隔离库中，由独立 worker 与 Web 进程
+- 真实联网全链路已在发布验收中实测通过（`v3.1.0` 的 L01）：在独立于开发库/演示库的隔离库中，由独立 worker 与 Web 进程
   完成 Web 提交 `ANALYZE`（`pallets/markupsafe`，2024-01-01～2024-04-01）→ 11 个阶段 → 快照浏览 → Web 提交 `EXPORT` →
   下载交付包 → `verify_bundle --recompute` 退出 0（发布验收 R01–R10 与 L01 全部 PASS）。
 - F09 的 R01–R10 离线验收仍在无 Token、无外网的演示模式完成；默认运行 `smoke_release.py` 不联网，L01 记 `NOT_RUN`。
   如要自行复跑联网验证：在仓库/解包目录设好只读 `GITHUB_TOKEN` 后追加 `--live`
   （`python scripts/smoke_release.py --package <zip> --live` 会执行全部检查，约 13–14 分钟；只复跑联网项可加
   `--checks R01,R02,L01 --evidence <独立证据文件>`，约 5 分钟；均使用隔离库，不触碰开发库与 `var/demo`）。
-- git 鉴权提示：`core/fetchrepo.py` 以 `Authorization: basic`（`x-access-token:<token>`）访问 GitHub，并禁用凭据助手/终端提示；
+- git 鉴权提示：`core/fetchrepo.py` 以 `Authorization: basic`（`x-access-token:<token>`）访问 GitHub，并禁用 credential helper 与终端提示；
   若令牌无仓库读取权限，会立即失败并回退匿名克隆（仅公共仓库可用）。
-- 网络提示：L01 中的 Python 客户端与 git 都遵循 `HTTPS_PROXY`/`HTTP_PROXY`/`NO_PROXY` 环境变量，但发布验收的实测结论是
-  **直连执行**：本机直连 `api.github.com` 呈阵发超时，而经本机代理时 `git clone` 会以 `TLS connect error … unexpected eof` 失败
-  （直连 5s 成功），因此跑 L01 时不要给子进程设代理，让 L01 直连；遇到瞬态网络错误（`GitHubError: network error`）致 ANALYZE 失败时，
-  L01 会按 10s/30s/60s 退避自动重试（最多 4 次尝试）。若本机必须经代理才能访问 GitHub，请确认该代理能正常完成 git HTTPS 克隆再执行。
+- 网络提示：L01 中的 Python 客户端与 git 都遵循 `HTTPS_PROXY`/`HTTP_PROXY`/`NO_PROXY` 环境变量；如遇 GitHub 访问不稳定，建议
+  **直连执行**（不设置代理环境变量），并确认 `git clone https://github.com/...` 可正常完成；遇到瞬态网络错误（`GitHubError: network error`）致 ANALYZE 失败时，
+  L01 会按 10s/30s/60s 退避自动重试（最多 4 次尝试）。若网络环境必须经代理才能访问 GitHub，请确认该代理能正常完成 git HTTPS 克隆再执行。
 - 后台进程不弹窗：`scripts/demo_spawn.py` 在 Windows 下以 `CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP` 启动 worker/Web，
   不会再弹出黑色控制台窗口（验收与演示模式 `start.ps1` 均如此）。
 

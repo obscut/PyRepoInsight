@@ -307,10 +307,67 @@ class FakeGateway:
             "published_at": CREATED_AT.get(record["case"], "2020-04-01T00:00:00Z"),
         }
         sections = {block: block in available for block in C.BLOCKS}
+        cases_doc = self._json(record, "cases_summary") if "cases" in record["sections"] else None
+        sections["cases"] = cases_doc is not None
+        counts["cases"] = len((cases_doc or {}).get("cases") or []) if cases_doc else None
         return {"meta": meta_out, "coverage": coverage, "counts": counts,
                 "qualification": qual, "sections": sections,
                 "available_sections": available,
                 "artifacts": list(record["artifacts"]), "warnings": warnings}
+
+    # ---- F12 静态案例（与 RealGateway 同语义，docs/F12-F13-cases-contract.md） ----
+    _CASE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
+
+    def _cases_document(self, snapshot_id):
+        record = self._record(snapshot_id)
+        doc = self._json(record, "cases_summary") if "cases" in record["sections"] else None
+        if doc is None:
+            raise GatewayError("SECTION_UNAVAILABLE",
+                               "该快照未生成 F12 静态案例（cases 区块不可用）",
+                               field="cases", extra={"block": "cases"})
+        if doc.get("schema") != C.CASES_SCHEMA:
+            raise GatewayError("ARTIFACT_CORRUPT",
+                               f"cases.json schema 必须为 {C.CASES_SCHEMA}")
+        return record, doc
+
+    def list_cases(self, snapshot_id) -> dict:
+        record, doc = self._cases_document(snapshot_id)
+        items = []
+        for case in doc.get("cases") or []:
+            summary = case.get("summary") or {}
+            items.append({
+                "case_id": case.get("case_id"),
+                "label": case.get("label"),
+                "title": case.get("title"),
+                "issue_number": case.get("issue_number"),
+                "pr_number": case.get("pr_number"),
+                "files_total": summary.get("files_total"),
+                "missing_count": summary.get("missing_count"),
+            })
+        return {
+            "snapshot_id": record["id"],
+            "repo": record["meta"].get("repository"),
+            "origin": doc.get("origin") or record["meta"].get("source", "FIXTURE"),
+            "rule_version": doc.get("rule_version") or C.CASE_RULE_VERSION,
+            "items": items,
+            "total": len(items),
+        }
+
+    def get_case(self, snapshot_id, case_id) -> dict:
+        if not isinstance(case_id, str) or not self._CASE_ID_RE.match(case_id.strip()):
+            raise GatewayError("INVALID_PARAM", "case_id 格式非法", field="case_id")
+        cid = case_id.strip()
+        record, doc = self._cases_document(snapshot_id)
+        for case in doc.get("cases") or []:
+            if str(case.get("case_id")) == cid:
+                return {
+                    "snapshot_id": record["id"],
+                    "repo": record["meta"].get("repository"),
+                    "origin": doc.get("origin") or record["meta"].get("source", "FIXTURE"),
+                    "rule_version": doc.get("rule_version") or C.CASE_RULE_VERSION,
+                    "case": case,
+                }
+        raise GatewayError("NOT_FOUND", f"案例不存在：{cid}", field="case_id")
 
     def get_rows(self, snapshot_id, section, filters=None, page=1, size=25,
                  sort=None) -> dict:

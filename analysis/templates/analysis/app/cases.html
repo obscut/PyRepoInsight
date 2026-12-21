@@ -1,0 +1,50 @@
+{% extends "analysis/app/base.html" %}
+{% block title %}案例查询 · PyRepoInsight{% endblock %}
+{% block content %}
+
+{% include "analysis/app/partials/snapshot_meta.html" %}
+
+<section class="card">
+  <h2>静态案例清单</h2>
+  <p class="hint">Issue → PR → 提交 → 文件 → 函数 的钻取关系与 Diff 片段均来自案例区块（F12-cases-1）；页面不读取本地路径、不执行代码、不另算指标。</p>
+  <div class="meta-grid">
+    <div class="item"><div class="k">仓库</div><div>{{ cases.repo|default:"—" }}</div></div>
+    <div class="item"><div class="k">来源</div><div>
+      {% if cases.origin == "FIXTURE" %}
+      <span class="badge warn">FIXTURE · 自包含示例夹具</span>
+      {% else %}
+      <span class="badge muted">{{ cases.origin|default:"—" }}</span>
+      {% endif %}
+    </div></div>
+    <div class="item"><div class="k">规则版本</div><div>{{ cases.rule_version|default:"—" }}</div></div>
+    <div class="item"><div class="k">案例数</div><div>{{ total|default:"—" }}</div></div>
+  </div>
+</section>
+
+{% if items %}
+<div class="case-list">
+  {% for item in items %}
+  <article class="case-card">
+    <a class="case-card-link" href="{% url 'app:case-detail' snapshot.meta.snapshot_id item.case_id %}">
+      <div class="case-card-head">
+        <span class="badge label-{{ item.label|default:"fixture" }}">{{ item.label|default:"fixture" }}</span>
+        <span class="case-title">{{ item.title|default:"—" }}</span>
+      </div>
+      <div class="case-card-meta">
+        {% if item.issue_number is not None %}<span class="badge muted">Issue #{{ item.issue_number }}</span>{% endif %}
+        {% if item.pr_number is not None %}<span class="badge muted">PR #{{ item.pr_number }}</span>{% endif %}
+        <span class="badge muted">文件 {{ item.files_total|default:"—" }}</span>
+        {% if item.missing_count %}<span class="badge warn">缺失 {{ item.missing_count }}</span>{% endif %}
+      </div>
+    </a>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+  <h3>暂无案例</h3>
+  <p>该快照未登记静态案例区块；可从代码分析页查看 F04 文件与函数记录。</p>
+</div>
+{% endif %}
+
+{% endblock %}

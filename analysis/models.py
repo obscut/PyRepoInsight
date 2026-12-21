@@ -1021,7 +1021,7 @@ class Artifact(models.Model):
     同一 (snapshot, kind, revision) 唯一；文件名在同一 section/revision 内唯一。
     """
     SECTIONS = ["trace", "changes", "research", "history", "comparison",
-                "bundle", "report"]
+                "bundle", "report", "cases"]
     VISIBILITIES = ["PUBLIC", "INTERNAL"]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -1049,7 +1049,7 @@ class Artifact(models.Model):
             models.CheckConstraint(
                 condition=models.Q(section__in=[
                     "trace", "changes", "research", "history", "comparison",
-                    "bundle", "report"]),
+                    "bundle", "report", "cases"]),
                 name="artifact_valid_section"),
         ]
 

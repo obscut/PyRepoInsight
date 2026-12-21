@@ -1,0 +1,69 @@
+{
+  "experiment_id": "demo-roundtrip",
+  "title": "教学示例：整数单位换算往返",
+  "data_source": "内置教学示例（FIXTURE），非真实项目执行记录",
+  "tool_versions": {
+    "python": "3.13.15",
+    "note": "示例产物，不含真实工具版本"
+  },
+  "environment": {
+    "platform": "Windows-11",
+    "isolation": {
+      "tokens_stripped": true,
+      "socket_blocked": true
+    }
+  },
+  "budget": {
+    "seeds": [1, 2, 3],
+    "max_examples": 300,
+    "time_budget_seconds": 60.0,
+    "early_stop_rule": "达到预算先到为准；发现违反即停止并收缩最小反例"
+  },
+  "started_at": "2026-12-20T08:17:12+00:00",
+  "finished_at": "2026-12-20T08:17:17+00:00",
+  "runs": [
+    {
+      "property_id": "units_roundtrip",
+      "title": "整数单位换算往返",
+      "basis": "字节往返守恒：往返后字节数应等于输入字节数",
+      "version": "buggy",
+      "seed": 1,
+      "scenario": "counterexample",
+      "status": "FAIL_VIOLATION",
+      "examples": 13,
+      "elapsed_seconds": 0.25,
+      "stop_reason": "VIOLATION_FOUND",
+      "counterexample": "1024",
+      "expected": 1024,
+      "actual": 1023,
+      "message": "往返后字节数 == 输入字节数",
+      "replay_command": "python replay_demo.py --property units_roundtrip --version buggy --input minimal_inputs/u1.json",
+      "minimal_input_file": "minimal_inputs/u1.json"
+    },
+    {
+      "property_id": "units_roundtrip",
+      "title": "整数单位换算往返",
+      "basis": "字节往返守恒：往返后字节数应等于输入字节数",
+      "version": "fixed",
+      "seed": 1,
+      "scenario": "zero_discovery",
+      "status": "PASS_ZERO_DISCOVERY",
+      "examples": 300,
+      "elapsed_seconds": 0.17,
+      "stop_reason": "COMPLETED_ZERO_DISCOVERY",
+      "counterexample": null,
+      "expected": null,
+      "actual": null,
+      "message": "预算内未发现反例",
+      "replay_command": "",
+      "minimal_input_file": ""
+    }
+  ],
+  "summary": {
+    "FAIL_VIOLATION": 1,
+    "PASS_ZERO_DISCOVERY": 1
+  },
+  "limits": [
+    "样例为自造教学代码，结论不外推到真实仓库。"
+  ]
+}

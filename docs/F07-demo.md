@@ -8,7 +8,7 @@
 - 解释器：`.\.venv\Scripts\python.exe`（Django 5.2.x，无新增第三方前端依赖，无 npm 构建步骤）
 - 操作系统：Windows + PowerShell
 
-### 1.1 F07.1 临时验收环境（推荐，不污染主库）
+### 1.1 临时验收环境（推荐，不污染主库）
 
 临时配置 `var/tmp/ui_settings.py` 继承主设置，覆盖：数据库 `var/tmp/qwerty_ui.sqlite3`、快照根 `var/tmp/ui_snapshots`、工作区 `var/tmp/ui_pipeline`、原始载荷 `var/tmp/ui_raw`、静态收集目录 `var/tmp/ui_static`、`ALLOWED_HOSTS`（localhost / 127.0.0.1 / testserver）、`DEBUG=False`。
 
@@ -132,7 +132,7 @@ $env:PYREPO_WINDOW_END="2020-04-01T00:00:00Z"
 
 ## 6. 浏览器验收证据（UI-01 ~ UI-07）
 
-截图目录：`docs/screenshots/f07/`（相对项目根）。验收浏览器为内置浏览器内核（本机无 Playwright，已确认 `import playwright` 失败）；视口三档：759 桌面基线、768 平板、390 手机。
+截图目录：`docs/screenshots/f07/`（相对项目根）。视口三档：759 桌面基线、768 平板、390 手机。
 
 ### 6.1 页面走查（UI-01 / UI-03）
 

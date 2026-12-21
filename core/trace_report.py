@@ -222,6 +222,10 @@ def export(ctx, output_dir) -> dict:
         "collection_run": ctx.collection_run_id,
         "repository": ctx.frozen.run.repository.slug,
         "trace_run": ctx.trace_run.id,
+        "window_start": (ctx.frozen.run.window_start.isoformat()
+                         if ctx.frozen.run.window_start else None),
+        "window_end": (ctx.frozen.run.window_end.isoformat()
+                       if ctx.frozen.run.window_end else None),
         "rule_version": RULE_VERSION,
         "mode": ctx.mode,
         "manifest_sha256": ctx.trace_run.manifest_sha256,
