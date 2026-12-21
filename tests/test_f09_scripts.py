@@ -165,10 +165,14 @@ def test_quickstart_commands_match_scripts():
         assert marker in text, marker
 
 
-def test_changelog_lists_f09_and_regression_baseline():
+def test_changelog_lists_formal_releases_and_sections():
     text = (PROJECT_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert "v3.0.0-rc.1" in text and "v3.0.0-baseline" in text
-    assert "643" in text
+    for marker in ("## [v3.1.1]", "## [v3.1.0]", "## [v3.0.0]",
+                   "### Added", "### Changed", "### Fixed", "### Testing",
+                   "### Known Limitations"):
+        assert marker in text, marker
+    assert text.index("## [v3.1.1]") < text.index("## [v3.1.0]") < text.index("## [v3.0.0]")
+    assert "R01–R10" in text and "L01" in text and "926 passed" in text
 
 
 def test_third_party_notices_covers_requirements():

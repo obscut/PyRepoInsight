@@ -1,7 +1,7 @@
 """F09.4 独立解包目录自动化验收（R01–R10，L01 可选）。
 
 用法（Windows，装有 pwsh；在源码包内或仓库内均可）：
-    python scripts/smoke_release.py --package dist/v3.1.0/PyRepoInsight-v3.1.0-source.zip
+    python scripts/smoke_release.py --package dist/v3.1.1/PyRepoInsight-v3.1.1-source.zip
     python scripts/smoke_release.py --package <zip> --evidence <release-checks.json> --work <验收目录>
     python scripts/smoke_release.py --package <zip> --checks R01,R03,R04      # 只跑部分检查
     python scripts/smoke_release.py --package <zip> --live                     # 额外执行 L01 真实联网全链路（需 GITHUB_TOKEN）

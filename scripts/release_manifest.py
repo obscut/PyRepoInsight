@@ -17,10 +17,10 @@ from pathlib import Path
 
 RELEASE_SCHEMA = "release-manifest-1"
 MANIFEST_NAME = "RELEASE-MANIFEST.json"
-DEFAULT_VERSION = "v3.1.0"
+DEFAULT_VERSION = "v3.1.1"
 FIXED_ZIP_TIME = (2026, 1, 1, 0, 0, 0)  # 可复现打包：固定 ZIP 条目时间
 
-# 发布包内顶层目录名：PyRepoInsight-v3.1.0/
+# 发布包内顶层目录名：PyRepoInsight-v3.1.1/
 def package_prefix(version: str) -> str:
     return f"PyRepoInsight-{version}"
 
@@ -33,6 +33,7 @@ INCLUDE_ROOT_FILES = (
     "manage.py", "demo.py", "requirements.txt", "requirements-lab.txt",
     "pytest.ini", "README.md",
     "CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES.md", ".gitignore", ".gitattributes",
+    ".mailmap",
 )
 
 # 目录 -> 允许的后缀（递归）
@@ -79,7 +80,7 @@ MAX_FILE_BYTES = 8 * 1024 * 1024  # 单文件上限（截图 < 1MB，源码 < 10
 REQUIRED_FILES = (
     "manage.py", "demo.py", "requirements.txt", "pytest.ini", "README.md",
     "CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES.md", ".gitignore", ".gitattributes",
-    "config/settings.py", "config/demo_settings.py", "config/urls.py", "config/wsgi.py",
+    ".mailmap", "config/settings.py", "config/demo_settings.py", "config/urls.py", "config/wsgi.py",
     "analysis/models.py", "analysis/views.py", "analysis/reporting.py",
     "analysis/web/urls.py", "analysis/web/views.py", "analysis/web/helpers.py",
     "analysis/services/gateway.py", "analysis/services/jobs.py",

@@ -1,6 +1,6 @@
 # PyRepoInsight
 
-Python 开源项目演化与缺陷修复分析系统 · Django + SQLite · V3.1 正式版（`v3.1.0`）
+Python 开源项目演化与缺陷修复分析系统 · Django + SQLite · V3.1 正式版（`v3.1.1`）
 
 PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提交 / 代码差异与本地 Git 历史，
 形成**可追溯、可冻结、可导出、可独立复算**的分析快照：从缺陷关联（Issue ↔ PR ↔ 落地提交）、
@@ -8,9 +8,9 @@ PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提
 
 > 当前离线样例为**脱敏合成夹具（FIXTURE）**，不代表真实仓库统计结论；真实采集需要自备 GitHub Token 并联网。
 >
-> 当前发布版本：**`v3.1.0`**（上一正式版 `v3.0.0`）。源码包、`SHA256SUMS` 与对外脱敏验收记录（`release-checks.sanitized.json`）位于 `dist/v3.1.0/`（亦见 GitHub Release `v3.1.0`）。
+> 当前发布版本：**`v3.1.1`**（文档维护版，功能与 `v3.1.0` 相同）。源码包、`SHA256SUMS` 与对外脱敏验收记录（`release-checks.sanitized.json`）位于 `dist/v3.1.1/`（亦见 GitHub Release `v3.1.1`）。
 >
-> V3.1.0 相比 V3.0.0（F01–F09）的实际增量：新增 F10 双仓历史比较研究脚本（`scripts/compare_study.py`，月度趋势、churn、热点集中度与严格 Bug 落地密度）；F11 可选教学实验与动态分析（属性测试/反例缩减/执行重放、分支覆盖与路径对照，独立依赖 `requirements-lab.txt`，默认关闭）；F12 静态案例导出与快照 `cases` 区块（迁移 0012，含 Halstead、文件级 MI、锚点三值分离校验、发布一致性守卫、真实 `change_run` 与窗口来源）；F13 响应式页面、只读案例查询 `/app/snapshots/<uuid>/cases/` 与只读实验中心 `/app/experiments/`；F14 联合集成、契约兼容与发布质量控制。F01–F08 既有统计口径与资格规则保持不变。
+> V3.1 系列相比 V3.0.0（F01–F09）的实际增量：新增 F10 双仓历史比较研究脚本（`scripts/compare_study.py`，月度趋势、churn、热点集中度与严格 Bug 落地密度）；F11 可选教学实验与动态分析（属性测试/反例缩减/执行重放、分支覆盖与路径对照，独立依赖 `requirements-lab.txt`，默认关闭）；F12 静态案例导出与快照 `cases` 区块（迁移 0012，含 Halstead、文件级 MI、锚点三值分离校验、发布一致性守卫、真实 `change_run` 与窗口来源）；F13 响应式页面、只读案例查询 `/app/snapshots/<uuid>/cases/` 与只读实验中心 `/app/experiments/`；F14 联合集成、契约兼容与发布质量控制。F01–F08 既有统计口径与资格规则保持不变。
 > 真实数据对比：encode/httpx 与 psf/requests 在统一窗口 `[2020-01-01, 2020-07-01)` 完成并排比较。
 ## 项目功能
 
@@ -184,7 +184,7 @@ $p = ".\.venv\Scripts\python.exe"
   ```
 
   窗口筛选在本地执行，列表仍需翻页；只读访问，禁止把凭证写入代码、命令历史或日志。
-- **真实联网全链路已在隔离环境实测通过**（`v3.1.0` 的 L01）：
+- **真实联网全链路已在隔离环境实测通过**（`v3.1.1` 的 L01）：
   在独立库与独立 worker/Web 进程中，从 Web 提交 `ANALYZE`（`pallets/markupsafe`，2024-01-01～2024-04-01 窗口）→ 真实 GitHub API
   与 git 仓库完成 11 个阶段 → 快照在 Web 可见 → Web 提交 `EXPORT` → 下载交付包 → `verify_bundle --recompute` 退出 0。
   默认 `smoke_release.py` 不联网，L01 仍记 `NOT_RUN`；需用自有只读令牌并显式加 `--live` 才会重新执行。
@@ -203,7 +203,7 @@ $env:DJANGO_SETTINGS_MODULE = "config.settings"
 # 可选：追加 --live（需环境变量 GITHUB_TOKEN）在隔离库执行 L01 真实联网全链路
 ```
 
-- 当前基线（v3.1.0）：**931 项用例：离线 926 通过、2 跳过、3 个 live 用例默认排除（`-m live` 显式运行）、1 个既有警告**；
+- 当前基线（v3.1.1）：**931 项用例：离线 926 通过、2 跳过、3 个 live 用例默认排除（`-m live` 显式运行）、1 个既有警告**；
 - 测试默认离线：不访问 GitHub，不依赖 `qwerty.sqlite3`；`pytest.ini` 已配置 `-m "not live"`；F11 的 13 项实验测试在缺少 `requirements-lab.txt` 依赖时自动跳过；
 - CI（`.github/workflows/test.yml`）：Ubuntu 上跑跨平台检查、发布审计/打包与全量 pytest；`lab-experiments` 作业额外安装 `requirements-lab.txt` 并运行 F11 实验/动态/重放/联合回归；Windows 上验证 PowerShell 5.1 脚本语法、确定性打包与独立解包验收（R01–R06、R09，包名取自构建记录，不硬编码版本号）；
 - Windows 长路径提示：若系统临时目录过长导致测试创建目录失败（如 `WinError 206`），可将 `TMP`/`TEMP` 指向较短路径（例如 `C:\Temp`）后重新运行测试。
