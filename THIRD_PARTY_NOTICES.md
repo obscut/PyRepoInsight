@@ -1,7 +1,7 @@
 # 第三方组件与许可证声明（THIRD_PARTY_NOTICES）
 
-本文件列出 PyRepoInsight V3.0 实际使用（直接依赖、随包分发或构建/测试使用）的第三方组件、
-版本、来源与许可证。版本取自 2026-12-20 发布候选环境的安装元数据
+本文件列出 PyRepoInsight V3.1 实际使用（直接依赖、随包分发或构建/测试使用）的第三方组件、
+版本、来源与许可证。版本取自 2026-12-21 发布环境的安装元数据
 （`importlib.metadata`）与 `requirements.txt`。
 
 > **关于项目自身的许可证**：PyRepoInsight 自身源代码采用 **MIT License** 发布，全文见仓库根目录
@@ -70,7 +70,7 @@ B2 的 `tools/experiments/upstream_check.py` 可用 SymPy（1.14.0，BSD-3-Claus
 ## 4. 再分发注意事项
 
 - 源码包（`PyRepoInsight-<version>-source.zip`）**不包含** `.venv` 或第三方源码，只包含
-  `requirements.txt`，由用户自行安装；因此无需在包内附带第三方许可证全文，但再分发
+  `requirements.txt` 与可选的 `requirements-lab.txt`，由用户自行安装；因此无需在包内附带第三方许可证全文，但再分发
   安装产物或镜像时应保留各组件自身的许可证与版权声明。
 - `requirements.txt` 中的版本号建议保持不变以保证可复现；升级依赖须重新执行
   `scripts/setup.ps1` 与 R08 全量回归。

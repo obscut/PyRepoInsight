@@ -2,7 +2,7 @@
 
 用法：
     python scripts/build_release.py                                  # 打包当前工作区 -> dist/<version>/
-    python scripts/build_release.py --version v3.1.0-rc.3
+    python scripts/build_release.py --version v3.1.0
     python scripts/build_release.py --source <解包目录> --out <目录>  # 从已解包源码重建
     python scripts/build_release.py --no-reproduce                   # 跳过重复构建一致性检查
 

@@ -69,6 +69,29 @@ jobs:
       - name: Full test suite (offline; live deselected)
         run: python -m pytest -q
 
+  # 可选实验依赖（F11）：安装 requirements-lab.txt 并运行属性测试/动态分析/重放/联合回归
+  lab-experiments:
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings
+      PYTHONUTF8: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install dependencies (core + lab)
+        run: python -m pip install -r requirements.txt -r requirements-lab.txt
+
+      - name: Python dependency consistency
+        run: python -m pip check
+
+      - name: F11 lab tests (hypothesis / coverage)
+        run: python -m pytest -q tests/test_f11_lab.py tests/test_f11_dynamic.py tests/test_f11_joint.py tests/test_f11_replay.py
+
   # Windows：验证 PowerShell 安装 / 启停脚本、打包与独立解包验收（R01–R06、R09）
   windows-scripts:
     runs-on: windows-latest

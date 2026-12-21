@@ -1,8 +1,8 @@
 """生成 release-checks.json 的对外脱敏版本（release-checks.sanitized.json）。
 
 用法：
-    python tools/sanitize_release_checks.py dist/v3.1.0-rc.3/release-checks.json
-    python tools/sanitize_release_checks.py dist/v3.1.0-rc.3/release-checks.json --out <路径>
+    python tools/sanitize_release_checks.py dist/v3.1.0/release-checks.json
+    python tools/sanitize_release_checks.py dist/v3.1.0/release-checks.json --out <路径>
 
 规则：
 - 只读取 release-checks.json，默认写同目录的 release-checks.sanitized.json；
