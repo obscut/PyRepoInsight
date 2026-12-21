@@ -11,7 +11,7 @@ PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提
 > 当前发布版本：**`v3.1.0`**（上一正式版 `v3.0.0`）。源码包、`SHA256SUMS` 与对外脱敏验收记录（`release-checks.sanitized.json`）位于 `dist/v3.1.0/`（亦见 GitHub Release `v3.1.0`）。
 >
 > V3.1.0 相比 V3.0.0（F01–F09）的实际增量：新增 F10 双仓历史比较研究脚本（`scripts/compare_study.py`，月度趋势、churn、热点集中度与严格 Bug 落地密度）；F11 可选教学实验与动态分析（属性测试/反例缩减/执行重放、分支覆盖与路径对照，独立依赖 `requirements-lab.txt`，默认关闭）；F12 静态案例导出与快照 `cases` 区块（迁移 0012，含 Halstead、文件级 MI、锚点三值分离校验、发布一致性守卫、真实 `change_run` 与窗口来源）；F13 响应式页面、只读案例查询 `/app/snapshots/<uuid>/cases/` 与只读实验中心 `/app/experiments/`；F14 联合集成、契约兼容与发布质量控制。F01–F08 既有统计口径与资格规则保持不变。
-> 真实数据对比：encode/httpx 与 psf/requests 在统一窗口 `[2020-01-01, 2020-07-01)` 完成并排比较；rc.2/rc.3 的独立审查整改（FIX-01～FIX-08）已全部合入正式版。
+> 真实数据对比：encode/httpx 与 psf/requests 在统一窗口 `[2020-01-01, 2020-07-01)` 完成并排比较。
 ## 项目功能
 
 | 模块 | 能力 |
@@ -21,11 +21,11 @@ PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提
 | 代码变更（F04） | AST 变更匹配（函数新增/修改/未变）、文件分层、复杂度/维护性指数（radon） |
 | 研究数据集（F05） | PR / 文件 / 函数三种单位样本、RQ1–RQ3 指标、分组统计与资格等级（`main_statistics_allowed` 不放宽） |
 | 历史分析（F06） | 第一父链历史版本、每百次落地严格标签 Bug 提交数、热点文件、多仓并排比较 |
-| Web 操作台（F07/F13） | `/app/` 八个入口：总览、缺陷关联、代码分析、统计分析、数据导出、仓库管理、任务、仓库对比；V3.1 增补总览元信息头、比较页同尺度趋势图（原始/归一化切换、缺失断线不补零）、只读案例查询 `/app/snapshots/<uuid>/cases/`（详情含桌面双栏/窄屏统一受限 Diff、Halstead 与文件级 MI 两行，全部转义）、只读实验中心 `/app/experiments/`（属性测试/动态分析/实验记录，读取 `PYREPO_EXPERIMENT_DIR`，不在线执行代码） |
+| Web 操作台（F07/F13） | `/app/` 八个入口：总览、缺陷关联、代码分析、统计分析、数据导出、仓库管理、任务、仓库对比；新增总览元信息头、比较页同尺度趋势图（原始/归一化切换、缺失断线不补零）、只读案例查询 `/app/snapshots/<uuid>/cases/`（详情含桌面双栏/窄屏统一受限 Diff、Halstead 与文件级 MI 两行，全部转义）、只读实验中心 `/app/experiments/`（属性测试/动态分析/实验记录，读取 `PYREPO_EXPERIMENT_DIR`，不在线执行代码） |
 | 任务编排（F08） | 本地 SQLite 任务队列（`pipeline_worker`，租约/心跳/恢复）、11 阶段 `ANALYZE`、`EXPORT` / `HISTORY`、交付包 `verify_bundle --recompute` |
 | 工程发布（F09/F14） | 演示配置隔离、一键安装/启动/停止、发布白名单审计、确定性打包、独立解包验收 R01–R10 |
-| 双仓比较研究（F10） | 离线脚本 `scripts/compare_study.py`：读取 ≥2 仓 F06 历史产物，输出月度趋势、每提交文本 churn、生产热点集中度（Top10 触达 ÷ 全部生产触达；路径 ≤10 时 Top10 饱和为 1.0，不可跨仓直接比较）与补充 Top3 份额、严格 Bug 落地密度（每百次第一父落地提交，与关键词回退分列；与“严格 Bug Issue 关联覆盖率”区分）；窗口/协议/完整性不一致直接拒绝；RC.2 完成 encode/httpx 与 psf/requests 统一窗口真实对比 |
-| 教学实验与动态分析（F11，可选） | 默认关闭、仅本地 CLI、独立依赖 `requirements-lab.txt`：`tools/experiments/runner.py`（3 条自有性质 × 3 种子 × 300 例/60 秒预算，最小反例与重放；RC.2 补属性依据与一键重放复核 `replay.py`）、`trace_summary.py`（分支覆盖 + 限定函数追踪 + 修复前后执行路径对照，零分母记 null）、`upstream_check.py`（离线纯数学校验 + 公开回归片段复现）、`joint_view.py`（静态×动态联合展示）；教学预设缺陷不计为真实 Bug |
+| 双仓比较研究（F10） | 离线脚本 `scripts/compare_study.py`：读取 ≥2 仓 F06 历史产物，输出月度趋势、每提交文本 churn、生产热点集中度（Top10 触达 ÷ 全部生产触达；路径 ≤10 时 Top10 饱和为 1.0，不可跨仓直接比较）与补充 Top3 份额、严格 Bug 落地密度（每百次第一父落地提交，与关键词回退分列；与“严格 Bug Issue 关联覆盖率”区分）；窗口/协议/完整性不一致直接拒绝；支持 encode/httpx 与 psf/requests 统一窗口真实对比 |
+| 教学实验与动态分析（F11，可选） | 默认关闭、仅本地 CLI、独立依赖 `requirements-lab.txt`：`tools/experiments/runner.py`（3 条自有性质 × 3 种子 × 300 例/60 秒预算，最小反例与重放，含属性依据与一键重放复核 `replay.py`）、`trace_summary.py`（分支覆盖 + 限定函数追踪 + 修复前后执行路径对照，零分母记 null）、`upstream_check.py`（离线纯数学校验 + 公开回归片段复现）、`joint_view.py`（静态×动态联合展示）；教学预设缺陷不计为真实 Bug |
 | 静态案例（F12） | `manage.py case_export`：从本地只读 Git 对象与 F04/F03 产物导出 `F12-cases-1` 案例（最大嵌套深度、控制结构变化、Halstead Volume/Difficulty/Effort、文件级 Maintainability Index、函数配对歧义不任选、缺失标 null 不补零、受限 Diff ≤400 行）；锚点三值分离校验（actual/expected/resolved）且缺仓库名不默认归属；发布快照前校验仓库/锚点/窗口/运行来源/origin/schema/状态，可发布为快照 `cases` 可选区块（迁移 0012） |
 
 五个离线样例：`normal`（正常流程）、`normal-peer`（双仓比较）、`empty`（空数据）、`partial`（不完整数据）、`gamma`（历史版本与不兼容场景）。
@@ -161,13 +161,12 @@ $p = ".\.venv\Scripts\python.exe"
 # 从外部目录导入已有离线实验产物（每个子目录为一个实验）
 & $p manage.py experiments_setup --source <外部目录>
 # 或用环境变量指定产物目录，重启服务后生效
-# $env:PYREPO_EXPERIMENT_DIR = "D:\path\to\experiments"
+# $env:PYREPO_EXPERIMENT_DIR = "<实验产物目录>"
 ```
 
 每个实验子目录至少含 `experiment.json`；可选 `coverage.json`、`trace.json`、`replay_commands.txt`。命令仅复制或指向离线产物，不在页面执行实验代码。
 
-- 实验与案例结果均不作为真实仓库结论：夹具统一标记 `FIXTURE`，合成 Diff 标记 `synthetic`；
-- 详情与限制见开发阶段文档（本机 `docs/F10-study.md`、`docs/F11-experiments.md`、`docs/F12-cases.md`、`docs/F13-pages.md`、`docs/F14-acceptance.md`，不随源码包分发）。
+- 实验与案例结果均不作为真实仓库结论：夹具统一标记 `FIXTURE`，合成 Diff 标记 `synthetic`。
 
 ## 真实 GitHub 数据采集
 
