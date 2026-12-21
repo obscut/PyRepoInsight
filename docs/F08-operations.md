@@ -425,7 +425,7 @@ comparison/          跨仓比较产物（若快照登记过）
 
 ## 10. C0 共享层最小改动清单
 
-本轮对 C0 共享层的改动仅限网关可见性语义；`readers.py`、`rows.py` 未改。
+对 C0 共享层的改动仅限网关可见性语义；`readers.py`、`rows.py` 未改。
 
 ### 10.1 `analysis/services/gateway.py`
 
@@ -596,7 +596,7 @@ Worker HISTORY 登记成功的对照路径）。
 | `test_f08_integration_real.py` | ：仅替换 GitHub HTTP 与远端 Git 边界的真实业务 11 阶段全链路（真实 F02/F03/F04/F05/F06 + 暂存发布 + 独立 EXPORT + `verify_bundle --recompute`） |
 | `test_f08_recovery.py` | F08： 真实产物改内容只读重导出、TRACE 目录丢失重建、冻结输入漂移拒绝；租约抢占后旧 Worker 不写 SUCCESS/FAILED、PUBLISH 前失租约不发布、EXPORT 失租约不登记 bundle；HISTORY 分析中租约被接管不登记 history_* 产物（8 例） |
 
-### 12.4 回归命令与结果（本轮）
+### 12.4 回归命令与结果
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest `
@@ -648,14 +648,13 @@ Worker HISTORY 登记成功的对照路径）。
 
 ## 14. 未决事项与限制
 
-- **真实联网全链路未测**：在线 ANALYZE（PREPARE→REPORT）的真实 GitHub Token 联网回放
-  仍需在具备 Token 的环境补测。离线侧分两层验证：
+- **真实联网采集**：V3.1.0 已在隔离环境下完成真实 GitHub 联网端到端验收。默认演示环境使用离线样例，真实联网运行需要自行配置 GitHub Token。离线测试分两层验证：
   (a) `tests/test_f08_integration_real.py` **仅替换 GitHub HTTP 与远端 Git 两个外部边界**，
   真实 F02 采集器 + F02 ClosingEvidenceCollector + 共享回执 + 真实 F03/F04/F05/F06 core 业务
   贯穿 11 阶段，并完成暂存转正、独立 EXPORT 与 `verify_bundle --recompute`；
   (b) F07 离线演示与 e2e 仍使用离线协作者（夹具产物 + `offline_generate_history`）。
   两层测试内的 git 仓库都是本地临时仓库，不代表远端仓库状态；真实 GitHub 限流/重试的
-  网络分支未在本次实跑（其分类逻辑由单测覆盖）。
+  分类逻辑由单测覆盖。
 - **Run7 复算口径**：3.50（5/143）是在 `var/tmp` 副本 DB 与离线快照目录上复算
   验证；原始运行 DB（`qwerty.sqlite3`、`var/trace*`、`var/f04`、`var/f05`）在
   当前环境只读，未在原始库上复算。

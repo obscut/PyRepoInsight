@@ -1,4 +1,4 @@
-"""F11 · B2 最小反例一键重放与复核（跨平台 CLI，本地离线）。
+"""F11 最小反例一键重放与复核（跨平台 CLI，本地离线）。
 
 复核口径（对应审查要求「最小反例一键重放实测」）：
 - 每条缺陷版最小反例，先在 ``buggy`` 版本重放，必须复现同一 ``VIOLATION``；
@@ -157,7 +157,7 @@ def verify_records(records: Sequence[Any], output_dir: Path,
     fixed_passes = sum(c["fixed_replay"]["passes"] for c in cases)
     return {
         "experiment_id": "F11-lab-replay-verification",
-        "title": "F11 B2 最小反例一键重放复核（缺陷版复现 / 修正版通过）",
+        "title": "F11 最小反例一键重放复核（缺陷版复现 / 修正版通过）",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "method": "每条最小反例先在缺陷版重放（必须复现同一 VIOLATION），再在修正版"
                   "重放（必须 OK 无违反）；命令为仓库根目录下跨平台可复制的模块调用形式；"

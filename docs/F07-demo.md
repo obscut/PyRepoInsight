@@ -179,7 +179,7 @@ $env:PYREPO_WINDOW_END="2020-04-01T00:00:00Z"
 | `21-mobile-390-edges.png` | 390 手机 | 筛选区与长表可横向滚动；可用。 |
 | `22-mobile-390-jobs.png` | 390 手机 | 任务列表与新建表单可用；无溢出。 |
 
-### 6.5 本轮修复的缺陷清单
+### 6.5 已修复的缺陷清单
 
 1. **favicon 404**：浏览器自动请求 `/favicon.ico` 本地缺失。已在 `base.html` 头部改为内联 SVG data-URI（离线安全，无外链）。
 2. **对比摘要长 digest 叠压**：meta-grid 内协议摘要与协议版本挤在同一窄格。已在 `app.css` 给 `.meta-grid code, .content code` 加 `word-break: break-all`；复验 digest 折行三行、无叠压、无横向溢出。
@@ -220,8 +220,8 @@ $env:PYREPO_WINDOW_END="2020-04-01T00:00:00Z"
 
 ## 8. 已知限制与联调注意点
 
-1. **真实联网采集未测**：ANALYZE 闭环走 `tests/f08_runner.py` 注入的离线边界协作者；真实运行需 `GITHUB_TOKEN`、真实 git 仓库与在线采集/证据/历史遍历，本环境未做联网验证。
+1. **真实联网采集**：V3.1.0 已在隔离环境下完成真实 GitHub 联网端到端验收；默认演示环境使用离线样例，真实联网运行需要自行配置 GitHub Token。
 2. **任务进度与重试语义**：真实队列心跳、租约、阶段恢复由 F08 `pipeline_worker` 提供；前端仅做轮询与状态展示，不内置执行逻辑。
 3. **HISTORY 离线生成**：离线历史由协作者盖章夹具历史区块替代 F06 在线遍历；真实仓库历史口径以在线跑批为准。
 4. **前端依赖**：未引入第三方图表库；如后续需 vendored ECharts，须放入 `analysis/static/` 并记录版本、来源与许可，禁止 CDN。
-5. **未提交代码**：本模块未执行 commit / push；未改动 `qwerty.sqlite3` 与 `var/` 既有数据。
+

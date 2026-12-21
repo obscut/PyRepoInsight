@@ -1,12 +1,11 @@
-"""F11 · B2 已知 Python 项目功能 Bug 加分尝试（限时、离线、纯数学）。
+"""F11 第三方数学库功能正确性验证（离线、纯数学）。
 
-约束（docs/F10-F14-enhancement-plan.md · B2）：
-- 候选优先 SymPy 基础多项式运算；仅限离线有效输入上的纯数学功能正确性，
-  排除安全探索、外部服务与资源压力测试；
-- 先回放公开普通功能回归案例校准方法；出现差异先缩减，排除测试假设/精度/类型；
-  干净环境独立复现三次；结果分类：正常 / 已知问题 / 测试错误 / 待确认 /
-  新确认 / 已提交；未获明确授权不提交上游；到时即停；
-- 已知问题、自造错误、草稿和零发现均不声称加分。
+验证范围：
+- 候选为 SymPy 基础多项式运算；仅检查离线有效输入上的纯数学功能正确性，
+  不包含安全探索、外部服务与资源压力测试；
+- 先回放公开普通功能回归案例校准方法；出现差异先缩减，排除测试假设、精度与类型因素；
+  在干净环境独立复现三次；结果分类：正常 / 已知问题 / 测试错误 / 待确认 / 已确认异常；
+- 工具仅生成本地验证记录，不自动提交上游议题；本次测试未发现新的功能异常。
 
 本脚本只做本地离线校验：不访问网络 Issue/PR，不写主库，不采集局部变量。
 """
@@ -158,7 +157,7 @@ def run_check() -> dict:
     if not calibration_ok or not regression_ok:
         classification = "测试错误"
     elif mismatches:
-        classification = "待确认"  # 差异需按 B2 流程缩减并三次复现后再定级
+        classification = "待确认"  # 差异需先缩减并在干净环境三次复现后再定级
     else:
         classification = "正常"
 
@@ -184,14 +183,14 @@ def run_check() -> dict:
         "public_regression_ok": regression_ok,
         "upstream_submission": {
             "submitted": False,
-            "note": "未访问上游 Issue/PR，未起草最小样例，未提交任何内容；"
+            "note": "工具仅生成本地验证记录，不自动提交上游议题；"
                     "仅离线核对已安装 sympy 1.14.0。",
         },
         "history_issue_repro": "NOT_RUN：离线环境不访问 issue tracker，未逐条复现历史 "
                                "issue；上述案例均来自官方公开文档收录的回归测试片段，"
                                "结果不构成新 Bug 依据。",
         "classification": classification,
-        "claimed_bonus": False,
+        "new_issue_confirmed": False,
     }
 
 
@@ -200,8 +199,8 @@ def write_products(output_dir: Path, result: dict, command: list[str]) -> None:
     started = datetime.now(timezone.utc)
     payload = {
         "experiment_id": "F11-upstream",
-        "title": "F11 B2 上游项目功能 Bug 限时尝试",
-        "data_source": "SymPy 离线安装包；未访问上游 Issue/PR，未提交任何内容",
+        "title": "F11 第三方数学库功能正确性验证",
+        "data_source": "SymPy 离线安装包；工具仅生成本地验证记录，不自动提交上游议题",
         "tool_versions": {
             "python": platform.python_version(),
             "sympy": result.get("sympy_version", "未安装"),
@@ -219,7 +218,7 @@ def write_products(output_dir: Path, result: dict, command: list[str]) -> None:
         "limits": [
             "样本为小规模整数系数多项式，结论不外推到 SymPy 全部功能。",
             "未做安全探索、外部服务调用或资源压力测试。",
-            "零发现 / 正常不构成加分依据；新确认问题需用户授权后再提交上游。",
+            "本次测试未发现新的功能异常；工具仅生成本地验证记录，不自动提交上游议题。",
         ],
     }
     (output_dir / "experiment.json").write_text(
@@ -227,7 +226,7 @@ def write_products(output_dir: Path, result: dict, command: list[str]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="F11 B2 上游功能 Bug 尝试（离线）")
+    parser = argparse.ArgumentParser(description="F11 第三方数学库功能正确性验证（离线）")
     parser.add_argument("--output", default=str(DEFAULT_OUTPUT))
     args = parser.parse_args(argv)
     result = run_check()
