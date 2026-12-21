@@ -48,7 +48,7 @@ PyRepoInsight 面向 Python 开源仓库，采集 GitHub 上的 Issue / PR / 提
 - **Web**：Django 5.2（ORM、模板、管理命令、`runserver` 本机单用户）
 - **存储**：SQLite（单文件；演示库 `var/demo/qwerty.sqlite3`，开发库 `qwerty.sqlite3`）
 - **分析**：Git 命令行（历史/锚点）、`radon`（圈复杂度与维护性指数）、标准库 `ast` / `zipfile` / `hashlib`
-- **测试**：pytest 9 + pytest-django（902 项用例：离线 897 通过、2 跳过、3 个 live 默认排除；`-m live` 显式联网）
+- **测试**：pytest 9 + pytest-django（931 项用例：离线 926 通过、2 跳过、3 个 live 默认排除；可选实验依赖用例在 CI `lab-experiments` 作业单独运行；`-m live` 显式联网）
 - **前端**：Django 模板 + 本地 `app.css` / `app.js`（无第三方前端库、无 CDN、断网可用）
 - **脚本**：PowerShell（安装/启停）+ Python（审计/打包/验收）
 - 精度版本与许可证见 [requirements.txt](requirements.txt) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
